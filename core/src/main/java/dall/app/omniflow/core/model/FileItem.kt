@@ -15,6 +15,12 @@ data class FileItem(
     val lastModified: Long,
     val mimeType: String? = null
 ) {
+    /** Extensión del archivo (null para directorios) */
+    val extension: String?
+        get() = if (isDirectory) null else name.substringAfterLast('.', "").takeIf {
+            it.isNotEmpty() && it != name
+        }
+
     /** Tamaño formateado para mostrar en UI */
     val formattedSize: String
         get() = when {
