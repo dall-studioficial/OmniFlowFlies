@@ -9,7 +9,7 @@ import java.io.File
 
 /**
  * Gestor del sistema de archivos.
- * Proporciona operaciones de lectura de archivos y directorios.
+ * Proporciona operaciones CRUD de archivos y directorios.
  */
 class FileSystemManager(private val context: Context) {
 
@@ -90,6 +90,112 @@ class FileSystemManager(private val context: Context) {
         return if (file.exists() && file.isFile && isPathSafe(file)) {
             file
         } else null
+    }
+
+    /**
+     * Renombra un archivo o carpeta.
+     *
+     * @param path Ruta del archivo actual
+     * @param newName Nuevo nombre para el archivo
+     * @return FileItem actualizado si fue exitoso, null si falló
+     */
+    fun renameFile(path: String, newName: String): FileItem? {
+        val file = File(rootDirectory, path)
+
+        if (!file.exists() || !isPathSafe(file)) {
+            return null
+        }
+
+        // Validar nombre nuevo
+        if (newName.isBlank() || newName.contains("/") || newName.contains("\\")) {
+            return null
+        }
+
+        val newFile = File(file.parentFile, newName)
+
+        // Verificar que no exista un archivo con ese nombre
+        if (newFile.exists()) {
+            return null
+        }
+
+        return try {
+            if (file.renameTo(newFile)) {
+                newFile.toFileItem()
+            } else {
+                null
+            }
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    /**
+     * Elimina un archivo o carpeta (recursivamente si es directorio).
+     *
+     * @param path Ruta del archivo a eliminar
+     * @return true si se eliminó correctamente, false si falló
+     */
+    fun deleteFile(path: String): Boolean {
+        val file = File(rootDirectory, path)
+
+        if (!file.exists() || !isPathSafe(file)) {
+            return false
+        }
+
+        // Prevenir eliminar el directorio raíz
+        if (file.canonicalPath == rootDirectory.canonicalPath) {
+            return false
+        }
+
+        return try {
+            if (file.isDirectory) {
+                file.deleteRecursively()
+            } else {
+                file.delete()
+            }
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    /**
+     * Crea una nueva carpeta.
+     *
+     * @param parentPath Ruta del directorio padre
+     * @param folderName Nombre de la nueva carpeta
+     * @return FileItem de la carpeta creada, null si falló
+     */
+    fun createFolder(parentPath: String, folderName: String): FileItem? {
+        val parentDir = if (parentPath.isEmpty()) {
+            rootDirectory
+        } else {
+            File(rootDirectory, parentPath)
+        }
+
+        if (!parentDir.exists() || !parentDir.isDirectory || !isPathSafe(parentDir)) {
+            return null
+        }
+
+        // Validar nombre
+        if (folderName.isBlank() || folderName.contains("/") || folderName.contains("\\")) {
+            return null
+        }
+
+        val newFolder = File(parentDir, folderName)
+
+        if (newFolder.exists()) {
+            return null
+        }
+
+        return try {
+            if (newFolder.mkdir()) {
+                newFolder.toFileItem()
+            } else {
+                null
+            }
+        } catch (e: Exception) {
+            null
+        }
     }
 
     /**

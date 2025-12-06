@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
+import androidx.core.graphics.createBitmap
 
 /**
  * Genera un código QR como Bitmap.
@@ -35,7 +36,7 @@ fun generateQrCode(content: String, size: Int = 512): Bitmap? {
 
         val width = bitMatrix.width
         val height = bitMatrix.height
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.RGB_565)
+        val bitmap = createBitmap(width, height, Bitmap.Config.RGB_565)
 
         for (x in 0 until width) {
             for (y in 0 until height) {
