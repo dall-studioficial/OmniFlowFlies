@@ -9,7 +9,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        minSdk = 26 // API 26 para mejor compatibilidad con FileProvider y Foreground Service
+        minSdk = 26 // API 26 para compatibilidad con FileProvider y Foreground Service
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         consumerProguardFiles("consumer-rules.pro")
@@ -33,27 +33,42 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
+
+    // Excluir archivos META-INF duplicados de Netty/Ktor
+    packaging {
+        resources {
+            excludes += setOf(
+                "META-INF/INDEX.LIST",
+                "META-INF/io.netty.versions.properties",
+                "META-INF/DEPENDENCIES",
+                "META-INF/LICENSE",
+                "META-INF/LICENSE.txt",
+                "META-INF/NOTICE",
+                "META-INF/NOTICE.txt"
+            )
+        }
+    }
 }
 
 dependencies {
-    // Core Android - API para exponer a módulos que consuman :core
+    // ===== CORE ANDROID (API - expuesto a módulos consumidores) =====
     api(libs.androidx.core.ktx)
 
-    // Lifecycle (para Service y ViewModel) - API porque se usa desde ViewModels de apps
+    // ===== LIFECYCLE & MVVM (API - ViewModels se usan desde apps) =====
     api(libs.androidx.lifecycle.runtime.ktx)
     api(libs.androidx.lifecycle.service)
     api(libs.androidx.lifecycle.viewmodel.ktx)
 
-    // Coroutines - API porque StateFlow se expone públicamente
+    // ===== COROUTINES (API - StateFlow se expone públicamente) =====
     api(libs.bundles.coroutines)
 
-    // Ktor Server (HTTP Embebido) - Implementation porque es interno
+    // ===== KTOR SERVER HTTP EMBEBIDO (Implementation - interno) =====
     implementation(libs.bundles.ktor.server)
 
-    // Serialization - Implementation porque es interno
+    // ===== SERIALIZATION (Implementation - interno) =====
     implementation(libs.kotlinx.serialization.json)
 
-    // Testing
+    // ===== TESTING =====
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)

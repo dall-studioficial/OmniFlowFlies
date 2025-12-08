@@ -24,9 +24,17 @@ rootProject.name = "OmniFlow"
 
 // ===== MÓDULOS DE OMNIFLOW FILES =====
 
-// Módulo Core - Lógica de negocio compartida
+// Módulo Core - Lógica de negocio compartida (NO UI)
 include(":core")
 
-// Módulo App - Aplicación unificada para todos los dispositivos
-// (Mobile, TV, Wear OS, Automotive)
-include(":app")
+// Módulo Mobile - UI para Teléfonos y Tablets (Material 3)
+include(":mobile")
+
+// Módulo TV - UI para Android TV (Compose for TV)
+include(":tv")
+
+// Módulo Wear - UI para Wear OS (Wear Compose)
+include(":wear")
+
+// Módulo Automotive - UI para Android Automotive OS
+include(":automotive")
