@@ -1,11 +1,9 @@
 package dall.app.omniflow.automotive.ui
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.expandVertically
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,247 +19,159 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DirectionsCar
-import androidx.compose.material.icons.filled.LocalParking
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Stop
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.outlined.Cloud
+import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dall.app.omniflow.core.model.ServerState
+import dall.app.omniflow.core.viewmodel.LocalFileViewModel
 import dall.app.omniflow.core.viewmodel.ServerViewModel
+import dall.app.omniflow.automotive.ui.screens.AutomotiveFileExplorerScreen
+import dall.app.omniflow.automotive.ui.screens.AutomotiveServerScreen
 
 /**
- * Pantalla principal para ANDROID AUTOMOTIVE.
- * Diseño con botones EXTRA GRANDES y alto contraste.
- *
- * NOTA: Esta es una "Parked App" - solo funciona cuando el vehículo está estacionado.
- * En una implementación real, el estado isParked vendría de CarUxRestrictionsManager.
+ * Pantalla principal para ANDROID AUTOMOTIVE OS.
+ * Contiene navegación entre Explorador y Servidor.
+ * Diseño con elementos EXTRA GRANDES y alto contraste para usar en vehículos.
  */
 @Composable
-fun AutomotiveMainScreen(viewModel: ServerViewModel) {
-    val serverState by viewModel.serverState.collectAsState()
-    // En un auto real, esto vendría de CarUxRestrictionsManager
-    val isParked = remember { mutableStateOf(true) }
+fun AutomotiveMainScreen(
+    serverViewModel: ServerViewModel,
+    fileViewModel: LocalFileViewModel
+) {
+    val serverState by serverViewModel.serverState.collectAsState()
+    val isServerRunning = serverState is ServerState.Running
 
-    val isRunning = serverState is ServerState.Running
-    val isLoading = serverState is ServerState.Starting || serverState is ServerState.Stopping
+    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
 
-    Box(
-        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
-            .padding(32.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            // Header
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(text = "🗂️", fontSize = 64.sp)
-                Text(
-                    text = "OmniFlow Files",
-                    fontSize = 36.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Text(
-                    text = "Servidor de Archivos",
-                    fontSize = 20.sp,
-                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
-                )
-            }
-
-            Spacer(modifier = Modifier.height(32.dp))
-
-            // Advertencia si está conduciendo
-            AnimatedVisibility(
-                visible = !isParked.value,
-                enter = fadeIn() + expandVertically(),
-                exit = fadeOut() + shrinkVertically()
+    Scaffold(
+        topBar = {
+            // Header con título
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.surface)
+                    .padding(horizontal = 32.dp, vertical = 16.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Card(
-                    modifier = Modifier.fillMaxWidth().padding(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFFFF5252).copy(alpha = 0.2f)),
-                    shape = RoundedCornerShape(20.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(24.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Warning,
-                            contentDescription = null,
-                            modifier = Modifier.size(48.dp),
-                            tint = Color(0xFFFF5252)
-                        )
-                        Spacer(modifier = Modifier.width(16.dp))
-                        Column {
-                            Text(
-                                text = "CONDUCIENDO",
-                                fontSize = 24.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFFFF5252)
-                            )
-                            Text(
-                                text = "Estaciona para usar esta función",
-                                fontSize = 16.sp,
-                                color = Color(0xFFFF5252).copy(alpha = 0.8f)
-                            )
-                        }
-                    }
+                Text(
+                    text = "🗂️",
+                    fontSize = 40.sp
+                )
+                Spacer(modifier = Modifier.width(16.dp))
+                Column {
+                    Text(
+                        text = "OmniFlow Files",
+                        fontSize = 28.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        text = "Gestor de Archivos para Automotive",
+                        fontSize = 14.sp,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                    )
                 }
             }
-
-            // Contenido principal (solo si está estacionado)
-            AnimatedVisibility(
-                visible = isParked.value,
-                enter = fadeIn() + expandVertically(),
-                exit = fadeOut() + shrinkVertically()
+        },
+        bottomBar = {
+            // Navegación inferior con botones grandes
+            NavigationBar(
+                containerColor = MaterialTheme.colorScheme.surface,
+                tonalElevation = 8.dp,
+                modifier = Modifier.height(100.dp)
             ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    // Indicador de estado
-                    val indicatorColor by animateColorAsState(
-                        targetValue = when {
-                            isRunning -> Color(0xFF00FF88)
-                            serverState is ServerState.Error -> Color(0xFFFF5252)
-                            isLoading -> Color(0xFFFFAA00)
-                            else -> Color.Gray
-                        },
-                        label = "color"
+                NavigationBarItem(
+                    selected = selectedTab == 0,
+                    onClick = { selectedTab = 0 },
+                    icon = {
+                        Icon(
+                            imageVector = if (selectedTab == 0) Icons.Filled.Folder else Icons.Outlined.Folder,
+                            contentDescription = "Explorador",
+                            modifier = Modifier.size(36.dp)
+                        )
+                    },
+                    label = {
+                        Text(
+                            text = "Explorador",
+                            fontSize = 16.sp,
+                            fontWeight = if (selectedTab == 0) FontWeight.Bold else FontWeight.Normal
+                        )
+                    },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = MaterialTheme.colorScheme.primary,
+                        selectedTextColor = MaterialTheme.colorScheme.primary,
+                        indicatorColor = MaterialTheme.colorScheme.primaryContainer
                     )
-
-                    Box(
-                        modifier = Modifier.size(100.dp).background(
-                            brush = Brush.radialGradient(
-                                colors = listOf(
-                                    indicatorColor.copy(alpha = 0.4f), Color.Transparent
-                                )
-                            ), shape = CircleShape
-                        ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Box(modifier = Modifier.size(50.dp).background(indicatorColor, CircleShape))
-                    }
-
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text(
-                        text = when (serverState) {
-                            is ServerState.Running -> "SERVIDOR ACTIVO"
-                            is ServerState.Starting -> "INICIANDO..."
-                            is ServerState.Stopping -> "DETENIENDO..."
-                            is ServerState.Error -> "ERROR"
-                            is ServerState.Stopped -> "SERVIDOR DETENIDO"
-                        },
-                        fontSize = 24.sp, fontWeight = FontWeight.Bold, color = indicatorColor
-                    )
-
-                    Spacer(modifier = Modifier.height(24.dp))
-
-                    // URL del servidor
-                    if (serverState is ServerState.Running) {
-                        val url = (serverState as ServerState.Running).url
-                        Card(
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            shape = RoundedCornerShape(16.dp)
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(24.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                Text(
-                                    text = url,
-                                    fontSize = 32.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    fontFamily = FontFamily.Monospace,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    textAlign = TextAlign.Center
-                                )
-                                Spacer(modifier = Modifier.height(8.dp))
-                                Text(
-                                    text = "Accede desde cualquier navegador",
-                                    fontSize = 14.sp,
-                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                )
+                NavigationBarItem(
+                    selected = selectedTab == 1,
+                    onClick = { selectedTab = 1 },
+                    icon = {
+                        Box {
+                            Icon(
+                                imageVector = if (selectedTab == 1) Icons.Filled.Cloud else Icons.Outlined.Cloud,
+                                contentDescription = "Servidor",
+                                modifier = Modifier.size(36.dp)
+                            )
+                            // Indicador de servidor activo
+                            if (isServerRunning) {
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.TopEnd)
+                                        .size(14.dp)
+                                        .background(Color(0xFF00FF88), CircleShape)
                                 )
                             }
                         }
-                    }
-
-                    Spacer(modifier = Modifier.height(32.dp))
-
-                    // Botón gigante
-                    Button(
-                        onClick = { viewModel.toggleServer() },
-                        enabled = !isLoading,
-                        modifier = Modifier.fillMaxWidth().height(100.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = if (isRunning) Color(0xFFFF5252) else MaterialTheme.colorScheme.primary
-                        ),
-                        shape = RoundedCornerShape(24.dp)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
-                        ) {
-                            Icon(
-                                imageVector = if (isRunning) Icons.Default.Stop else Icons.Default.PlayArrow,
-                                contentDescription = null,
-                                modifier = Modifier.size(40.dp)
-                            )
-                            Spacer(modifier = Modifier.width(16.dp))
-                            Text(
-                                text = when {
-                                    isLoading -> if (isRunning) "DETENIENDO..." else "INICIANDO..."
-                                    isRunning -> "DETENER SERVIDOR"
-                                    else -> "INICIAR SERVIDOR"
-                                },
-                                fontSize = 28.sp, fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
-                }
+                    },
+                    label = {
+                        Text(
+                            text = "Servidor",
+                            fontSize = 16.sp,
+                            fontWeight = if (selectedTab == 1) FontWeight.Bold else FontWeight.Normal
+                        )
+                    },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = MaterialTheme.colorScheme.primary,
+                        selectedTextColor = MaterialTheme.colorScheme.primary,
+                        indicatorColor = MaterialTheme.colorScheme.primaryContainer
+                    )
+                )
             }
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // Estado del vehículo
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
-            ) {
-                Icon(
-                    imageVector = if (isParked.value) Icons.Default.LocalParking else Icons.Default.DirectionsCar,
-                    contentDescription = null,
-                    modifier = Modifier.size(24.dp),
-                    tint = if (isParked.value) Color(0xFF00FF88) else Color(0xFFFFAA00)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = if (isParked.value) "Vehículo estacionado" else "Vehículo en movimiento",
-                    fontSize = 16.sp,
-                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
-                )
+        }
+    ) { paddingValues ->
+        // Contenido según tab seleccionado
+        AnimatedContent(
+            targetState = selectedTab,
+            transitionSpec = { fadeIn() togetherWith fadeOut() },
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues),
+            label = "tabContent"
+        ) { tab ->
+            when (tab) {
+                0 -> AutomotiveFileExplorerScreen(viewModel = fileViewModel)
+                1 -> AutomotiveServerScreen(viewModel = serverViewModel)
             }
         }
     }

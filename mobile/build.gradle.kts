@@ -7,7 +7,7 @@ plugins {
 android {
     // NAMESPACE único para este módulo (evita conflictos de recursos)
     namespace = "dall.app.omniflow.mobile"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         // APPLICATION ID IDÉNTICO en todos los módulos UI

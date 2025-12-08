@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "dall.app.omniflow.core"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         minSdk = 26 // API 26 para compatibilidad con FileProvider y Foreground Service

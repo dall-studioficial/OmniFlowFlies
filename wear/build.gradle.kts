@@ -7,7 +7,7 @@ plugins {
 android {
     // NAMESPACE único para este módulo
     namespace = "dall.app.omniflow.wear"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         // APPLICATION ID IDÉNTICO - misma ficha en Play Store
@@ -81,8 +81,6 @@ dependencies {
     // Esto reemplaza a Material 3. Aquí están los botones y textos reales del reloj.
     implementation(libs.androidx.wear.compose.material) // <--- ESTE ES TU MATERIAL
     implementation(libs.androidx.wear.compose.foundation)
-
-    // ❌ ELIMINADO: implementation(libs.androidx.compose.material3)
 
     // ===== DEBUG =====
     debugImplementation(libs.androidx.compose.ui.tooling)

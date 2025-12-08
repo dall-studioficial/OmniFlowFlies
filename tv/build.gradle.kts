@@ -7,7 +7,7 @@ plugins {
 android {
     // NAMESPACE único para este módulo
     namespace = "dall.app.omniflow.tv"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         // APPLICATION ID IDÉNTICO - misma ficha en Play Store

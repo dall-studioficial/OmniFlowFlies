@@ -5,44 +5,51 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import dall.app.omniflow.core.model.DeviceType
+import dall.app.omniflow.core.viewmodel.LocalFileViewModel
 import dall.app.omniflow.core.viewmodel.ServerViewModel
 import dall.app.omniflow.wear.ui.WearMainScreen
 import dall.app.omniflow.wear.ui.theme.OmniFlowWearTheme
 
 /**
  * Activity principal para WEAR OS.
- * Instancia el ServerViewModel desde :core usando ViewModels delegados.
+ * Instancia los ViewModels desde :core usando ViewModels delegados.
  *
  * PATRÓN MVVM:
  * - View: WearMainScreen (Wear Compose)
- * - ViewModel: ServerViewModel (desde :core)
+ * - ViewModel: ServerViewModel, LocalFileViewModel (desde :core)
  * - Model: ServerState, FileItem, etc. (desde :core)
  *
  * NOTA: La UI de Wear es ultra minimalista debido al tamaño de pantalla.
- * Solo muestra un botón toggle gigante para iniciar/detener el servidor.
  */
 class WearActivity : ComponentActivity() {
 
-    // ===== INYECCIÓN DEL VIEWMODEL =====
-    // El ViewModel vive en :core pero se instancia aquí
-    private val viewModel: ServerViewModel by viewModels()
+    // ===== INYECCIÓN DE VIEWMODELS =====
+    /** ViewModel para el servidor HTTP */
+    private val serverViewModel: ServerViewModel by viewModels()
+
+    /** ViewModel para el explorador de archivos local */
+    private val fileViewModel: LocalFileViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         // Configurar ViewModel para Wear OS
-        viewModel.deviceType = DeviceType.WEAR
-        viewModel.notificationActivityClass = WearActivity::class.java
+        serverViewModel.deviceType = DeviceType.WEAR
+        serverViewModel.notificationActivityClass = WearActivity::class.java
 
         setContent {
             OmniFlowWearTheme {
-                WearMainScreen(viewModel = viewModel)
+                WearMainScreen(
+                    serverViewModel = serverViewModel,
+                    fileViewModel = fileViewModel
+                )
             }
         }
     }
 
     override fun onResume() {
         super.onResume()
-        viewModel.checkNetworkStatus()
+        serverViewModel.checkNetworkStatus()
+        fileViewModel.refresh()
     }
 }
