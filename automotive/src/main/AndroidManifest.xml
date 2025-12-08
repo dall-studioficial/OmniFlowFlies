@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- ===== PERMISOS PARA AUTOMOTIVE ===== -->
+
+    <!-- Red WiFi para servidor HTTP -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+
+    <!-- Almacenamiento -->
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+
+    <!-- Foreground Service para servidor HTTP -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+
+    <!-- ===== FEATURES ESPECÍFICAS DE AUTOMOTIVE ===== -->
+
+    <!-- Automotive REQUERIDO para Android Automotive OS -->
+    <uses-feature
+        android:name="android.hardware.type.automotive"
+        android:required="true" />
+
+    <!-- Pantalla táctil disponible en AAOS (pantalla del coche) -->
+    <uses-feature
+        android:name="android.hardware.touchscreen"
+        android:required="false" />
+
+    <!-- NO es TV -->
+    <uses-feature
+        android:name="android.software.leanback"
+        android:required="false" />
+
+    <!-- NO es Watch -->
+    <uses-feature
+        android:name="android.hardware.type.watch"
+        android:required="false" />
+
+    <application
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.OmniFlow">
+
+        <!-- ===== CONFIGURACIÓN ESPECIAL PARA PARKED APP ===== -->
+
+        <!-- 
+            IMPORTANTE para Automotive:
+            - Esta app es una "Parked App" (solo funciona cuando el coche está estacionado)
+            - NO es una app de conducción ni de medios
+            - El servidor de archivos solo debe usarse cuando el vehículo está detenido
+        -->
+
+        <!-- Activity principal para Automotive -->
+        <activity
+            android:name=".AutomotiveActivity"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:theme="@style/Theme.OmniFlow">
+
+            <!-- Launcher para Android Automotive OS -->
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <!-- 
+                METADATA CRÍTICA: distractionOptimized = false
+                Esto indica que la app NO está optimizada para conducción
+                y solo debe mostrarse cuando el coche está estacionado.
+                
+                Si fuera true, la app podría usarse mientras se conduce,
+                lo cual NO es apropiado para un gestor de archivos.
+            -->
+            <meta-data
+                android:name="distractionOptimized"
+                android:value="false" />
+        </activity>
+
+        <!--
+            NOTA: Si quisieras crear una app de MEDIOS (audio/video) para Automotive,
+            necesitarías implementar MediaBrowserServiceCompat y agregar:
+            
+            <service
+                android:name=".media.AutomotiveMediaService"
+                android:exported="true">
+                <intent-filter>
+                    <action android:name="android.media.browse.MediaBrowserService" />
+                </intent-filter>
+            </service>
+            
+            <meta-data
+                android:name="com.google.android.gms.car.application"
+                android:resource="@xml/automotive_app_desc" />
+                
+            Pero OmniFlow es un gestor de archivos, no una app de medios.
+        -->
+
+    </application>
+
+</manifest>
