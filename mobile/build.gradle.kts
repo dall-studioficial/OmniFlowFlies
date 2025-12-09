@@ -5,13 +5,10 @@ plugins {
 }
 
 android {
-    // NAMESPACE único para este módulo (evita conflictos de recursos)
     namespace = "dall.app.omniflow.mobile"
-    compileSdk = 36
+    compileSdk = 35
 
     defaultConfig {
-        // APPLICATION ID IDÉNTICO en todos los módulos UI
-        // Esto permite publicar bajo la misma ficha en Play Store
         applicationId = "dall.app.omniflow"
         minSdk = 26
         targetSdk = 35
@@ -24,6 +21,7 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -60,23 +58,23 @@ android {
 }
 
 dependencies {
-    // ===== MÓDULO CORE (Lógica de negocio compartida) =====
+    // ===== MÓDULO CORE =====
     implementation(project(":core"))
 
     // ===== CORE ANDROID =====
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
 
-    // ===== LIFECYCLE & MVVM =====
-    implementation(libs.bundles.lifecycle)
+    // ===== LIFECYCLE COMPLETO =====
+    implementation(libs.bundles.lifecycle.full)
     implementation(libs.androidx.activity.compose)
 
-    // ===== COMPOSE BASE =====
+    // ===== COMPOSE PARA MOBILE (Material3 + iconos básicos) =====
     implementation(platform(libs.androidx.compose.bom))
-    implementation(libs.bundles.compose.base)
-
-    // ===== MATERIAL 3 (EXCLUSIVO PARA MOBILE) =====
     implementation(libs.bundles.compose.mobile)
+
+    // ===== ICONOS EXTENDIDOS (necesarios para iconos de archivos) =====
+    implementation(libs.androidx.compose.material.icons.extended)
 
     // ===== QR CODE GENERATOR =====
     implementation(libs.zxing.core)

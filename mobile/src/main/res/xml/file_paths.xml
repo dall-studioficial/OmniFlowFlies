@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Acceso al almacenamiento externo público -->
+    <external-path
+        name="external_storage"
+        path="." />
+
+    <!-- Acceso a archivos de la aplicación en almacenamiento externo -->
+    <external-files-path
+        name="external_files"
+        path="." />
+
+    <!-- Acceso a la caché externa de la aplicación -->
+    <external-cache-path
+        name="external_cache"
+        path="." />
+
+    <!-- Acceso a los archivos internos de la aplicación -->
+    <files-path
+        name="internal_files"
+        path="." />
+
+    <!-- Acceso a la caché interna de la aplicación -->
+    <cache-path
+        name="internal_cache"
+        path="." />
+</paths>

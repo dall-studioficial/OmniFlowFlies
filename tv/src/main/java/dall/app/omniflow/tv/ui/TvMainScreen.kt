@@ -5,6 +5,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,29 +14,33 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.tv.material3.ExperimentalTvMaterial3Api
-import androidx.tv.material3.Tab
-import androidx.tv.material3.TabRow
-import androidx.tv.material3.Text
 import dall.app.omniflow.core.model.ServerState
 import dall.app.omniflow.core.viewmodel.LocalFileViewModel
 import dall.app.omniflow.core.viewmodel.ServerViewModel
@@ -43,10 +49,9 @@ import dall.app.omniflow.tv.ui.screens.TvServerScreen
 
 /**
  * Pantalla principal para ANDROID TV.
- * Contiene navegación con tabs entre Explorador y Servidor.
- * Diseñada para navegación con D-Pad y control remoto.
+ * Navegación con tabs entre Explorador y Servidor.
+ * Los tabs solo cambian con OK/Enter, no con el foco.
  */
-@OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 fun TvMainScreen(
     serverViewModel: ServerViewModel,
@@ -56,7 +61,6 @@ fun TvMainScreen(
     val isServerRunning = serverState is ServerState.Running
 
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
-    val tabs = listOf("📁 Explorador", "📡 Servidor")
 
     Column(
         modifier = Modifier
@@ -76,62 +80,41 @@ fun TvMainScreen(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = "🗂️",
-                    fontSize = 40.sp
+                    fontSize = 32.sp
                 )
-                Spacer(modifier = Modifier.width(16.dp))
+                Spacer(modifier = Modifier.width(12.dp))
                 Column {
                     Text(
                         text = "OmniFlow Files",
-                        fontSize = 28.sp,
+                        fontSize = 22.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF00D9FF)
                     )
                     Text(
-                        text = "Gestor de Archivos para TV",
-                        fontSize = 14.sp,
+                        text = "Gestor de Archivos",
+                        fontSize = 12.sp,
                         color = Color.White.copy(alpha = 0.5f)
                     )
                 }
             }
 
-            // Tabs de navegación
+            // Tabs de navegación personalizados
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                TabRow(
-                    selectedTabIndex = selectedTab,
-                    modifier = Modifier.width(400.dp)
-                ) {
-                    tabs.forEachIndexed { index, title ->
-                        Tab(
-                            selected = selectedTab == index,
-                            onFocus = { selectedTab = index },
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.Center
-                            ) {
-                                Text(
-                                    text = title,
-                                    fontSize = 18.sp,
-                                    fontWeight = if (selectedTab == index) FontWeight.Bold else FontWeight.Normal,
-                                    color = if (selectedTab == index) Color(0xFF00D9FF) else Color.White
-                                )
-                                // Indicador de servidor activo
-                                if (index == 1 && isServerRunning) {
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Box(
-                                        modifier = Modifier
-                                            .size(10.dp)
-                                            .background(Color(0xFF00FF88), CircleShape)
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
+                TvTab(
+                    text = "📁 Explorador",
+                    isSelected = selectedTab == 0,
+                    showIndicator = false,
+                    onClick = { selectedTab = 0 }
+                )
+                TvTab(
+                    text = "📡 Servidor",
+                    isSelected = selectedTab == 1,
+                    showIndicator = isServerRunning,
+                    onClick = { selectedTab = 1 }
+                )
             }
         }
 
@@ -145,6 +128,82 @@ fun TvMainScreen(
             when (tab) {
                 0 -> TvFileExplorerScreen(viewModel = fileViewModel)
                 1 -> TvServerScreen(viewModel = serverViewModel)
+            }
+        }
+    }
+}
+
+/**
+ * Tab personalizado para TV.
+ * Solo cambia de pantalla al presionar OK/Enter, NO al recibir foco.
+ */
+@Composable
+private fun TvTab(
+    text: String,
+    isSelected: Boolean,
+    showIndicator: Boolean,
+    onClick: () -> Unit
+) {
+    var isFocused by remember { mutableStateOf(false) }
+
+    val backgroundColor = when {
+        isSelected -> Color(0xFF00D9FF).copy(alpha = 0.15f)
+        isFocused -> Color.White.copy(alpha = 0.1f)
+        else -> Color.Transparent
+    }
+
+    val borderColor = when {
+        isFocused -> Color.White
+        isSelected -> Color(0xFF00D9FF).copy(alpha = 0.5f)
+        else -> Color.Transparent
+    }
+
+    val textColor = when {
+        isSelected -> Color(0xFF00D9FF)
+        isFocused -> Color.White
+        else -> Color.White.copy(alpha = 0.7f)
+    }
+
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(backgroundColor)
+            .border(
+                width = if (isFocused) 2.dp else 1.dp,
+                color = borderColor,
+                shape = RoundedCornerShape(8.dp)
+            )
+            .onFocusChanged { isFocused = it.isFocused }
+            .focusable()
+            .onKeyEvent { event ->
+                if (event.type == KeyEventType.KeyUp &&
+                    (event.key == Key.Enter || event.key == Key.DirectionCenter)
+                ) {
+                    onClick()
+                    true
+                } else false
+            }
+            .padding(horizontal = 20.dp, vertical = 12.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            Text(
+                text = text,
+                fontSize = 16.sp,
+                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                color = textColor
+            )
+            // Indicador de servidor activo
+            if (showIndicator) {
+                Spacer(modifier = Modifier.width(8.dp))
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .background(Color(0xFF00FF88), CircleShape)
+                )
             }
         }
     }

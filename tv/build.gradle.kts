@@ -5,12 +5,10 @@ plugins {
 }
 
 android {
-    // NAMESPACE único para este módulo
     namespace = "dall.app.omniflow.tv"
     compileSdk = 36
 
     defaultConfig {
-        // APPLICATION ID IDÉNTICO - misma ficha en Play Store
         applicationId = "dall.app.omniflow"
         minSdk = 26
         targetSdk = 35
@@ -18,11 +16,20 @@ android {
         versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // ✅ AGREGA ESTO: Define qué arquitecturas de CPU soportar
+        ndk {
+            // "armeabi-v7a": OBLIGATORIO para el 90% de las Android TV (son 32 bits).
+            // "arm64-v8a":   Para TVs modernas de gama alta y celulares.
+            // "x86", "x86_64": Para que siga funcionando en tu Emulador.
+            abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -66,20 +73,16 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
 
-    // ===== LIFECYCLE & MVVM =====
-    implementation(libs.bundles.lifecycle)
+    // ===== LIFECYCLE COMPLETO =====
+    implementation(libs.bundles.lifecycle.full)
     implementation(libs.androidx.activity.compose)
 
-    // ===== COMPOSE BASE =====
+    // ===== COMPOSE PARA TV =====
     implementation(platform(libs.androidx.compose.bom))
-    implementation(libs.bundles.compose.base)
-
-    // ===== COMPOSE FOR TV (EXCLUSIVO) =====
-    // Librerías específicas para navegación con D-Pad y control remoto
     implementation(libs.bundles.compose.tv)
 
-    // Material3 también se usa en TV para algunos componentes base
-    implementation(libs.androidx.compose.material3)
+    // ===== ICONOS EXTENDIDOS (necesarios para iconos de archivos) =====
+    implementation(libs.androidx.compose.material.icons.extended)
 
     // ===== QR CODE GENERATOR =====
     implementation(libs.zxing.core)

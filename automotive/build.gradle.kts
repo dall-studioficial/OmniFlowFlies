@@ -5,14 +5,12 @@ plugins {
 }
 
 android {
-    // NAMESPACE único para este módulo
     namespace = "dall.app.omniflow.automotive"
-    compileSdk = 36
+    compileSdk = 35
 
     defaultConfig {
-        // APPLICATION ID IDÉNTICO - misma ficha en Play Store
         applicationId = "dall.app.omniflow"
-        minSdk = 29 // Android 10 mínimo para Android Automotive OS
+        minSdk = 29 // Android 10+ para AAOS
         targetSdk = 35
         versionCode = 1
         versionName = "1.0.0"
@@ -23,6 +21,7 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -66,20 +65,16 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
 
-    // ===== LIFECYCLE & MVVM =====
-    implementation(libs.bundles.lifecycle)
+    // ===== LIFECYCLE COMPLETO =====
+    implementation(libs.bundles.lifecycle.full)
     implementation(libs.androidx.activity.compose)
 
-    // ===== COMPOSE BASE =====
+    // ===== COMPOSE PARA AUTOMOTIVE =====
     implementation(platform(libs.androidx.compose.bom))
-    implementation(libs.bundles.compose.base)
+    implementation(libs.bundles.compose.automotive)
 
-    // ===== MATERIAL 3 (Para UI de Automotive) =====
-    implementation(libs.bundles.compose.mobile)
-
-    // ===== CAR APP LIBRARY (OPCIONAL - para Car App Service) =====
-    // Solo si quieres soportar Android Auto además de AAOS nativo
-    // implementation(libs.androidx.car.app)
+    // ===== ICONOS EXTENDIDOS (necesarios para iconos de archivos) =====
+    implementation(libs.androidx.compose.material.icons.extended)
 
     // ===== QR CODE GENERATOR =====
     implementation(libs.zxing.core)

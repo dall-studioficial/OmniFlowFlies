@@ -5,24 +5,31 @@ plugins {
 }
 
 android {
-    // NAMESPACE único para este módulo
     namespace = "dall.app.omniflow.wear"
     compileSdk = 36
 
     defaultConfig {
-        // APPLICATION ID IDÉNTICO - misma ficha en Play Store
         applicationId = "dall.app.omniflow"
-        minSdk = 30 // Wear OS 3.0 mínimo para mejor compatibilidad con Wear Compose
+        minSdk = 30 // Wear OS 3.0+
         targetSdk = 35
         versionCode = 1
         versionName = "1.0.0"
 
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Solo incluye librerías para procesadores de Relojes reales.
+        ndk {
+            //noinspection ChromeOsAbiSupport
+            abiFilters += listOf("armeabi-v7a", "arm64-v8a")
+        }
     }
 
     buildTypes {
+        debug {
+            // Debug sin minificación (R8 no funciona bien en debug)
+            isMinifyEnabled = false
+        }
         release {
             isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -52,7 +59,10 @@ android {
                 "META-INF/LICENSE",
                 "META-INF/LICENSE.txt",
                 "META-INF/NOTICE",
-                "META-INF/NOTICE.txt"
+                "META-INF/NOTICE.txt",
+                "META-INF/*.kotlin_module",
+                "kotlin/**",
+                "DebugProbesKt.bin"
             )
         }
     }
@@ -62,27 +72,17 @@ dependencies {
     // ===== MÓDULO CORE =====
     implementation(project(":core"))
 
-    // ===== CORE ANDROID =====
+    // ===== CORE ANDROID (mínimo) =====
     implementation(libs.androidx.core.ktx)
 
-    // ===== LIFECYCLE =====
-    implementation(libs.bundles.lifecycle)
+    // ===== LIFECYCLE MÍNIMO (sin extras de Compose) =====
+    implementation(libs.bundles.lifecycle.minimal)
     implementation(libs.androidx.activity.compose)
 
-    // ===== COMPOSE BASE (SOLO UI, SIN MATERIAL) =====
-    // OJO: Si tu 'libs.bundles.compose.base' incluye 'material', NO LO USES.
-    // Es mejor poner las piezas sueltas para estar seguros:
+    // ===== COMPOSE PARA WEAR (bundle optimizado) =====
     implementation(platform(libs.androidx.compose.bom))
-    implementation(libs.androidx.compose.ui)
-    implementation(libs.androidx.compose.ui.graphics)
-    implementation(libs.androidx.compose.ui.tooling.preview)
+    implementation(libs.bundles.compose.wear)
 
-    // ===== WEAR COMPOSE (TU NUEVO MEJOR AMIGO) =====
-    // Esto reemplaza a Material 3. Aquí están los botones y textos reales del reloj.
-    implementation(libs.androidx.wear.compose.material) // <--- ESTE ES TU MATERIAL
-    implementation(libs.androidx.wear.compose.foundation)
-
-    // ===== DEBUG =====
+    // ===== DEBUG (solo en debug) =====
     debugImplementation(libs.androidx.compose.ui.tooling)
-    debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
