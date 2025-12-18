@@ -34,8 +34,7 @@
 
     <!-- NO es Watch -->
     <uses-feature
-        android:name="android.hardware.type.watch"
-        android:required="false" />
+        android:name="android.hardware.type.watch" />
 
     <!-- NO es Automotive -->
     <uses-feature
@@ -46,11 +45,14 @@
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
-        android:banner="@mipmap/app_banner"
+        android:banner="@mipmap/ic_banner"
         android:supportsRtl="true"
         android:theme="@style/Theme.OmniFlow">
 
         <!-- Activity principal para TV -->
+        <meta-data
+            android:name="com.google.android.wearable.standalone"
+            android:value="true" />
         <activity
             android:name=".TvActivity"
             android:exported="true"
