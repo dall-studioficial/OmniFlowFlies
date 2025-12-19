@@ -1,13 +1,23 @@
 package dall.app.omniflow.mobile.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Storage
@@ -170,6 +180,11 @@ private fun DrawerContent(
     selectedSection: DrawerSection,
     onSectionSelected: (DrawerSection) -> Unit
 ) {
+    // Estados de expansión (inicialmente todas expandidas)
+    var almacenamientoExpanded by remember { mutableStateOf(true) }
+    var bibliotecasExpanded by remember { mutableStateOf(true) }
+    var toolsExpanded by remember { mutableStateOf(true) }
+    
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -183,69 +198,115 @@ private fun DrawerContent(
             modifier = Modifier.padding(horizontal = 28.dp, vertical = 16.dp)
         )
         
-        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-        
         // Categoría: ALMACENAMIENTO
-        Text(
-            text = "ALMACENAMIENTO",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 28.dp, vertical = 8.dp)
+        DrawerCategoryHeader(
+            title = "ALMACENAMIENTO",
+            expanded = almacenamientoExpanded,
+            onClick = { almacenamientoExpanded = !almacenamientoExpanded }
         )
         
-        DrawerMenuItem(
-            icon = Icons.Default.Storage,
-            label = "Almacenamiento",
-            selected = selectedSection == DrawerSection.ALMACENAMIENTO,
-            onClick = { onSectionSelected(DrawerSection.ALMACENAMIENTO) }
-        )
-        
-        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+        AnimatedVisibility(
+            visible = almacenamientoExpanded,
+            enter = expandVertically(),
+            exit = shrinkVertically()
+        ) {
+            Column {
+                DrawerMenuItem(
+                    icon = Icons.Default.Storage,
+                    label = "Almacenamiento",
+                    selected = selectedSection == DrawerSection.ALMACENAMIENTO,
+                    onClick = { onSectionSelected(DrawerSection.ALMACENAMIENTO) }
+                )
+            }
+        }
         
         // Categoría: BIBLIOTECAS
-        Text(
-            text = "BIBLIOTECAS",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 28.dp, vertical = 8.dp)
+        DrawerCategoryHeader(
+            title = "BIBLIOTECAS",
+            expanded = bibliotecasExpanded,
+            onClick = { bibliotecasExpanded = !bibliotecasExpanded }
         )
         
-        DrawerMenuItem(
-            icon = Icons.Default.Image,
-            label = "Imágenes",
-            selected = selectedSection == DrawerSection.IMAGENES,
-            onClick = { onSectionSelected(DrawerSection.IMAGENES) }
-        )
-        
-        DrawerMenuItem(
-            icon = Icons.Default.VideoLibrary,
-            label = "Videos",
-            selected = selectedSection == DrawerSection.VIDEOS,
-            onClick = { onSectionSelected(DrawerSection.VIDEOS) }
-        )
-        
-        DrawerMenuItem(
-            icon = Icons.Default.Description,
-            label = "Documentos",
-            selected = selectedSection == DrawerSection.DOCUMENTOS,
-            onClick = { onSectionSelected(DrawerSection.DOCUMENTOS) }
-        )
-        
-        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+        AnimatedVisibility(
+            visible = bibliotecasExpanded,
+            enter = expandVertically(),
+            exit = shrinkVertically()
+        ) {
+            Column {
+                DrawerMenuItem(
+                    icon = Icons.Default.Image,
+                    label = "Imágenes",
+                    selected = selectedSection == DrawerSection.IMAGENES,
+                    onClick = { onSectionSelected(DrawerSection.IMAGENES) }
+                )
+                
+                DrawerMenuItem(
+                    icon = Icons.Default.VideoLibrary,
+                    label = "Videos",
+                    selected = selectedSection == DrawerSection.VIDEOS,
+                    onClick = { onSectionSelected(DrawerSection.VIDEOS) }
+                )
+                
+                DrawerMenuItem(
+                    icon = Icons.Default.Description,
+                    label = "Documentos",
+                    selected = selectedSection == DrawerSection.DOCUMENTOS,
+                    onClick = { onSectionSelected(DrawerSection.DOCUMENTOS) }
+                )
+            }
+        }
         
         // Categoría: TOOLS
-        Text(
-            text = "TOOLS",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 28.dp, vertical = 8.dp)
+        DrawerCategoryHeader(
+            title = "TOOLS",
+            expanded = toolsExpanded,
+            onClick = { toolsExpanded = !toolsExpanded }
         )
         
-        DrawerMenuItem(
-            icon = Icons.Default.Settings,
-            label = "Servidor",
-            selected = selectedSection == DrawerSection.SERVIDOR,
-            onClick = { onSectionSelected(DrawerSection.SERVIDOR) }
+        AnimatedVisibility(
+            visible = toolsExpanded,
+            enter = expandVertically(),
+            exit = shrinkVertically()
+        ) {
+            Column {
+                DrawerMenuItem(
+                    icon = Icons.Default.Settings,
+                    label = "Servidor",
+                    selected = selectedSection == DrawerSection.SERVIDOR,
+                    onClick = { onSectionSelected(DrawerSection.SERVIDOR) }
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Header de categoría expandible en el drawer.
+ */
+@Composable
+private fun DrawerCategoryHeader(
+    title: String,
+    expanded: Boolean,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 28.dp, vertical = 12.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f)
+        )
+        Icon(
+            imageVector = if (expanded) Icons.Default.ExpandMore else Icons.Default.KeyboardArrowRight,
+            contentDescription = if (expanded) "Colapsar" else "Expandir",
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
