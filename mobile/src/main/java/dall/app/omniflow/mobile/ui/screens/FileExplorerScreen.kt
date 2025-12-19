@@ -45,6 +45,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SelectAll
@@ -105,16 +106,23 @@ import kotlinx.coroutines.launch
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FileExplorerScreen(
-    viewModel: LocalFileViewModel
+    viewModel: LocalFileViewModel,
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    onOpenDrawer: () -> Unit = {}
 ) {
     val state by viewModel.state.collectAsState()
     val viewType by viewModel.viewType.collectAsState()
     val sortBy by viewModel.sortBy.collectAsState()
     val isSelectionMode by viewModel.isSelectionMode.collectAsState()
 
-    val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+
+    // Limpiar filtros y navegar al inicio al entrar en la pantalla de almacenamiento
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        viewModel.clearFilters()
+        viewModel.navigateToHome()
+    }
 
     // Diálogos
     var showCreateFolderDialog by remember { mutableStateOf(false) }
@@ -134,6 +142,7 @@ fun FileExplorerScreen(
     }
 
     Scaffold(
+        contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0.dp),
         topBar = {
             if (isSelectionMode) {
                 SelectionTopBar(
@@ -152,19 +161,29 @@ fun FileExplorerScreen(
                     }
                 )
             } else {
-                ExplorerTopBar(
-                    currentPath = viewModel.getCurrentPathDisplay(),
-                    canNavigateUp = (state as? FileExplorerState.Success)?.parentPath != null,
-                    viewType = viewType,
-                    onNavigateUp = { viewModel.navigateUp() },
-                    onToggleView = { viewModel.toggleViewType() },
-                    onRefresh = { viewModel.refresh() },
-                    showSortMenu = showSortMenu,
-                    onShowSortMenu = { showSortMenu = it },
-                    sortBy = sortBy,
-                    onSortBy = { viewModel.setSortBy(it) },
-                    showOptionsMenu = showOptionsMenu,
-                    onShowOptionsMenu = { showOptionsMenu = it }
+                // TopAppBar estándar con el nombre de la carpeta actual
+                val currentPath = viewModel.getCurrentPathDisplay()
+                val folderName = currentPath.substringAfterLast("/", currentPath)
+                
+                TopAppBar(
+                    title = {
+                        Text(
+                            text = folderName,
+                            fontWeight = FontWeight.Medium
+                        )
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = onOpenDrawer) {
+                            Icon(
+                                imageVector = Icons.Default.Menu,
+                                contentDescription = "Abrir menú"
+                            )
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.surface
+                    ),
+                    windowInsets = TopAppBarDefaults.windowInsets
                 )
             }
         },
@@ -180,20 +199,11 @@ fun FileExplorerScreen(
             }
         }
     ) { paddingValues ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
-            // Breadcrumb
-            if (state is FileExplorerState.Success) {
-                BreadcrumbBar(
-                    breadcrumb = viewModel.getBreadcrumb(),
-                    onNavigateTo = { path -> viewModel.loadDirectory(path) }
-                )
-            }
-
-            // Contenido principal
             AnimatedContent(
                 targetState = state,
                 transitionSpec = {
@@ -375,7 +385,8 @@ private fun ExplorerTopBar(
     sortBy: SortBy,
     onSortBy: (SortBy) -> Unit,
     showOptionsMenu: Boolean,
-    onShowOptionsMenu: (Boolean) -> Unit
+    onShowOptionsMenu: (Boolean) -> Unit,
+    onOpenDrawer: () -> Unit = {}
 ) {
     TopAppBar(
         title = {
@@ -401,6 +412,14 @@ private fun ExplorerTopBar(
                     Icon(
                         Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Volver"
+                    )
+                }
+            } else {
+                // Botón del menú cuando estás en la raíz
+                IconButton(onClick = onOpenDrawer) {
+                    Icon(
+                        Icons.Default.Menu,
+                        contentDescription = "Abrir menú"
                     )
                 }
             }
@@ -505,7 +524,8 @@ private fun SelectionTopBar(
         },
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = MaterialTheme.colorScheme.primaryContainer
-        )
+        ),
+        windowInsets = TopAppBarDefaults.windowInsets
     )
 }
 
@@ -810,97 +830,97 @@ private fun FileOptionsBottomSheet(
     onOpen: () -> Unit,
     onRename: () -> Unit,
     onDelete: () -> Unit,
-    onSelect: () -> Unit
+onSelect: () -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState()
-    
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 32.dp)
-        ) {
-            // Header con info del archivo
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                dall.app.omniflow.mobile.ui.components.FileIcon(item = item, size = 48)
-                Spacer(modifier = Modifier.width(16.dp))
-                Column {
-                    Text(
-                        text = item.name,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = if (item.isDirectory) "Carpeta" else item.formattedSize,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                    )
-                }
-            }
-            
-            Spacer(modifier = Modifier.height(8.dp))
-            
-            // Opciones
-            BottomSheetOption(
-                icon = if (item.isDirectory) Icons.Default.ChevronRight else Icons.Default.ChevronRight,
-                text = if (item.isDirectory) "Abrir" else "Abrir con...",
-                onClick = onOpen
-            )
-            BottomSheetOption(
-                icon = Icons.Default.SelectAll,
-                text = "Seleccionar",
-                onClick = onSelect
-            )
-            BottomSheetOption(
-                icon = Icons.Default.Edit,
-                text = "Renombrar",
-                onClick = onRename
-            )
-            BottomSheetOption(
-                icon = Icons.Default.Delete,
-                text = "Eliminar",
-                textColor = Color(0xFFFF5252),
-                onClick = onDelete
-            )
-        }
-    }
+val sheetState = rememberModalBottomSheetState()
+
+ModalBottomSheet(
+onDismissRequest = onDismiss,
+sheetState = sheetState
+) {
+Column(
+modifier = Modifier
+.fillMaxWidth()
+.padding(bottom = 32.dp)
+) {
+// Header con info del archivo
+Row(
+modifier = Modifier
+.fillMaxWidth()
+.padding(horizontal = 20.dp, vertical = 12.dp),
+verticalAlignment = Alignment.CenterVertically
+) {
+dall.app.omniflow.mobile.ui.components.FileIcon(item = item, size = 48)
+Spacer(modifier = Modifier.width(16.dp))
+Column {
+Text(
+text = item.name,
+style = MaterialTheme.typography.titleMedium,
+fontWeight = FontWeight.SemiBold,
+maxLines = 2,
+overflow = TextOverflow.Ellipsis
+)
+Text(
+text = if (item.isDirectory) "Carpeta" else item.formattedSize,
+style = MaterialTheme.typography.bodySmall,
+color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+)
+}
+}
+
+Spacer(modifier = Modifier.height(8.dp))
+
+// Opciones
+BottomSheetOption(
+icon = if (item.isDirectory) Icons.Default.ChevronRight else Icons.Default.ChevronRight,
+text = if (item.isDirectory) "Abrir" else "Abrir con...",
+onClick = onOpen
+)
+BottomSheetOption(
+icon = Icons.Default.SelectAll,
+text = "Seleccionar",
+onClick = onSelect
+)
+BottomSheetOption(
+icon = Icons.Default.Edit,
+text = "Renombrar",
+onClick = onRename
+)
+BottomSheetOption(
+icon = Icons.Default.Delete,
+text = "Eliminar",
+textColor = Color(0xFFFF5252),
+onClick = onDelete
+)
+}
+}
 }
 
 @Composable
 private fun BottomSheetOption(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    text: String,
-    textColor: Color = MaterialTheme.colorScheme.onSurface,
-    onClick: () -> Unit
+icon: androidx.compose.ui.graphics.vector.ImageVector,
+text: String,
+textColor: Color = MaterialTheme.colorScheme.onSurface,
+onClick: () -> Unit
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = textColor,
-            modifier = Modifier.size(24.dp)
-        )
-        Spacer(modifier = Modifier.width(16.dp))
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodyLarge,
-            color = textColor
-        )
-    }
+Row(
+modifier = Modifier
+.fillMaxWidth()
+.clickable(onClick = onClick)
+.padding(horizontal = 20.dp, vertical = 14.dp),
+verticalAlignment = Alignment.CenterVertically
+) {
+Icon(
+imageVector = icon,
+contentDescription = null,
+tint = textColor,
+modifier = Modifier.size(24.dp)
+)
+Spacer(modifier = Modifier.width(16.dp))
+Text(
+text = text,
+style = MaterialTheme.typography.bodyLarge,
+color = textColor
+)
+}
 }

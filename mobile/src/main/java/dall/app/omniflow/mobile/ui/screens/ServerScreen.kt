@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.QrCode
 import androidx.compose.material.icons.filled.Stop
@@ -68,22 +69,52 @@ import java.util.Locale
 /**
  * Pantalla del servidor HTTP para compartir archivos.
  */
+@androidx.compose.material3.ExperimentalMaterial3Api
 @Composable
 fun ServerScreen(
     viewModel: ServerViewModel,
+    snackbarHostState: androidx.compose.material3.SnackbarHostState = androidx.compose.runtime.remember { androidx.compose.material3.SnackbarHostState() },
+    onOpenDrawer: () -> Unit = {},
     onCopyUrl: (String) -> Unit
 ) {
     val serverState by viewModel.serverState.collectAsState()
     val logs by viewModel.logs.collectAsState()
     val isWifiConnected by viewModel.isWifiConnected.collectAsState()
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 16.dp)
-            .verticalScroll(rememberScrollState())
-    ) {
-        Spacer(modifier = Modifier.height(8.dp))
+    androidx.compose.material3.Scaffold(
+        contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0.dp),
+        topBar = {
+            androidx.compose.material3.TopAppBar(
+                title = {
+                    androidx.compose.material3.Text(
+                        text = "Servidor",
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.Medium
+                    )
+                },
+                navigationIcon = {
+                    androidx.compose.material3.IconButton(onClick = onOpenDrawer) {
+                        androidx.compose.material3.Icon(
+                            imageVector = androidx.compose.material.icons.Icons.Default.Menu,
+                            contentDescription = "Abrir menú"
+                        )
+                    }
+                },
+                colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
+                    containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surface
+                ),
+                windowInsets = androidx.compose.material3.TopAppBarDefaults.windowInsets
+            )
+        },
+        snackbarHost = { androidx.compose.material3.SnackbarHost(snackbarHostState) }
+    ) { paddingValues ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+                .padding(horizontal = 16.dp)
+                .verticalScroll(rememberScrollState())
+        ) {
+            Spacer(modifier = Modifier.height(8.dp))
 
         // Header informativo
         InfoHeader()
@@ -107,7 +138,8 @@ fun ServerScreen(
             modifier = Modifier.height(220.dp)
         )
 
-        Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(24.dp))
+        }
     }
 }
 

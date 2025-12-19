@@ -84,6 +84,10 @@ class LocalFileViewModel(application: Application) : AndroidViewModel(applicatio
     private val _isSelectionMode = MutableStateFlow(false)
     val isSelectionMode: StateFlow<Boolean> = _isSelectionMode.asStateFlow()
 
+    // Filtro activo por extensiones (para mostrar solo cierto tipo de archivos)
+    private val _activeFilter = MutableStateFlow<List<String>?>(null)
+    val activeFilter: StateFlow<List<String>?> = _activeFilter.asStateFlow()
+
     // Historial de navegación para volver atrás
     private val navigationStack = Stack<String>()
 
@@ -105,7 +109,17 @@ class LocalFileViewModel(application: Application) : AndroidViewModel(applicatio
             withContext(Dispatchers.IO) {
                 try {
                     val response = fileSystemManager.listDirectory(path)
-                    val sortedItems = sortItems(response.items)
+                    var items = response.items
+                    
+                    // Aplicar filtro si está activo
+                    val filter = _activeFilter.value
+                    if (filter != null) {
+                        items = items.filter { item ->
+                            item.isDirectory || item.extension?.lowercase() in filter
+                        }
+                    }
+                    
+                    val sortedItems = sortItems(items)
 
                     _state.value = FileExplorerState.Success(
                         currentPath = response.currentPath,
@@ -132,6 +146,14 @@ class LocalFileViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
+    /**
+     * Verifica si se puede navegar al directorio padre.
+     */
+    fun canNavigateUp(): Boolean {
+        val state = _state.value
+        return state is FileExplorerState.Success && state.parentPath != null
+    }
+    
     /**
      * Navega al directorio padre.
      */
@@ -389,5 +411,158 @@ class LocalFileViewModel(application: Application) : AndroidViewModel(applicatio
         }
 
         return parts
+    }
+
+    // ========== MÉTODOS DE NAVEGACIÓN ESPECIALES ==========
+
+    /**
+     * Navega al directorio raíz (home).
+     */
+    fun navigateToHome() {
+        navigationStack.clear()
+        loadDirectory("")
+    }
+
+    /**
+     * Navega al almacenamiento interno.
+     */
+    fun navigateToInternalStorage() {
+        navigationStack.push(currentPath)
+        loadDirectory("")
+    }
+
+    /**
+     * Navega a una carpeta especial del sistema (Downloads, DCIM, etc.).
+     */
+    fun navigateToSpecialFolder(folderName: String) {
+        navigationStack.push(currentPath)
+        loadDirectory(folderName)
+    }
+
+    /**
+     * Busca y muestra carpetas que contienen archivos con extensiones específicas.
+     * Por ejemplo, muestra todas las carpetas que contienen imágenes.
+     * También activa el filtro para que al navegar dentro solo se muestren esos tipos de archivos.
+     */
+    fun showFoldersWithExtensions(extensions: List<String>, message: String = "") {
+        // Limpiar el stack de navegación para evitar rutas sin filtro
+        navigationStack.clear()
+        
+        // Activar filtro para futuras navegaciones
+        _activeFilter.value = extensions
+        
+        viewModelScope.launch {
+            _state.value = FileExplorerState.Loading
+
+            withContext(Dispatchers.IO) {
+                try {
+                    val folders = fileSystemManager.findFoldersWithExtensions(extensions, maxDepth = 4)
+                    
+                    _state.value = FileExplorerState.Success(
+                        currentPath = "Carpetas con $message",
+                        parentPath = "",
+                        items = folders
+                    )
+                } catch (e: Exception) {
+                    _state.value = FileExplorerState.Error(
+                        message = "Error al buscar carpetas: ${e.message}"
+                    )
+                }
+            }
+        }
+    }
+
+    /**
+     * Muestra carpetas comunes de multimedia (DCIM, Pictures, etc.).
+     */
+    fun showCommonMediaFolders(type: dall.app.omniflow.core.filesystem.MediaType) {
+        viewModelScope.launch {
+            _state.value = FileExplorerState.Loading
+
+            withContext(Dispatchers.IO) {
+                try {
+                    val folders = fileSystemManager.listCommonMediaFolders(type)
+                    
+                    val title = when (type) {
+                        dall.app.omniflow.core.filesystem.MediaType.IMAGES -> "Carpetas de Imágenes"
+                        dall.app.omniflow.core.filesystem.MediaType.VIDEOS -> "Carpetas de Videos"
+                        dall.app.omniflow.core.filesystem.MediaType.AUDIO -> "Carpetas de Audio"
+                        dall.app.omniflow.core.filesystem.MediaType.DOCUMENTS -> "Carpetas de Documentos"
+                        dall.app.omniflow.core.filesystem.MediaType.DOWNLOADS -> "Descargas"
+                    }
+                    
+                    _state.value = FileExplorerState.Success(
+                        currentPath = title,
+                        parentPath = "",
+                        items = folders
+                    )
+                } catch (e: Exception) {
+                    _state.value = FileExplorerState.Error(
+                        message = "Error al listar carpetas: ${e.message}"
+                    )
+                }
+            }
+        }
+    }
+
+    /**
+     * Filtra archivos por extensión (para categorías como Images, Video, Audio).
+     */
+    fun filterByExtensions(extensions: List<String>) {
+        val state = _state.value
+        if (state is FileExplorerState.Success) {
+            val filtered = state.items.filter { item ->
+                item.extension?.lowercase() in extensions
+            }
+            _state.value = state.copy(items = filtered)
+        }
+    }
+
+    /**
+     * Busca y muestra TODOS los archivos con extensiones específicas en el dispositivo.
+     * A diferencia de showFoldersWithExtensions, esto muestra archivos directamente, no carpetas.
+     */
+    fun showAllFilesByExtensions(extensions: List<String>, message: String = "") {
+        // Limpiar el stack de navegación
+        navigationStack.clear()
+        
+        // Limpiar filtro (no es necesario ya que mostramos archivos directamente)
+        _activeFilter.value = null
+        
+        viewModelScope.launch {
+            _state.value = FileExplorerState.Loading
+
+            withContext(Dispatchers.IO) {
+                try {
+                    val files = fileSystemManager.findAllFilesByExtensions(extensions, maxDepth = 6)
+                    
+                    _state.value = FileExplorerState.Success(
+                        currentPath = "Todos los $message",
+                        parentPath = "",
+                        items = files
+                    )
+                } catch (e: Exception) {
+                    _state.value = FileExplorerState.Error(
+                        message = "Error al buscar archivos: ${e.message}"
+                    )
+                }
+            }
+        }
+    }
+
+    /**
+     * Limpia cualquier filtro aplicado y recarga el directorio.
+     */
+    fun clearFilters() {
+        _activeFilter.value = null
+        refresh()
+    }
+    
+    /**
+     * Establece un filtro activo por extensiones.
+     */
+    fun setExtensionFilter(extensions: List<String>?) {
+        _activeFilter.value = extensions
+        refresh()
     }
 }

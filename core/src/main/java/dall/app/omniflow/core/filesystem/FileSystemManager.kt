@@ -159,6 +159,117 @@ class FileSystemManager(private val context: Context) {
     }
 
     /**
+     * Busca carpetas que contienen archivos con extensiones específicas.
+     * Por ejemplo, buscar carpetas con imágenes.
+     * 
+     * @param extensions Lista de extensiones a buscar (ej: ["jpg", "png"])
+     * @param maxDepth Profundidad máxima de búsqueda (para evitar búsquedas muy largas)
+     * @return Lista de carpetas que contienen archivos con esas extensiones
+     */
+    fun findFoldersWithExtensions(extensions: List<String>, maxDepth: Int = 3): List<FileItem> {
+        val foldersWithContent = mutableSetOf<File>()
+        
+        fun searchRecursive(directory: File, currentDepth: Int) {
+            if (currentDepth > maxDepth || !directory.exists() || !directory.isDirectory) return
+            
+            try {
+                var hasMatchingFiles = false
+                val subfolders = mutableListOf<File>()
+                
+                directory.listFiles()?.forEach { file ->
+                    when {
+                        file.isFile -> {
+                            val ext = file.extension.lowercase()
+                            if (ext in extensions) {
+                                hasMatchingFiles = true
+                            }
+                        }
+                        file.isDirectory && !file.name.startsWith(".") -> {
+                            subfolders.add(file)
+                        }
+                    }
+                }
+                
+                // Si esta carpeta tiene archivos del tipo buscado, agregarla
+                if (hasMatchingFiles) {
+                    foldersWithContent.add(directory)
+                }
+                
+                // Buscar en subcarpetas
+                subfolders.forEach { subfolder ->
+                    searchRecursive(subfolder, currentDepth + 1)
+                }
+            } catch (e: Exception) {
+                // Ignorar errores de permisos
+            }
+        }
+        
+        searchRecursive(rootDirectory, 0)
+        
+        return foldersWithContent
+            .sortedBy { it.name.lowercase() }
+            .map { it.toFileItem() }
+    }
+
+    /**
+     * Busca y devuelve TODOS los archivos con las extensiones especificadas.
+     * A diferencia de findFoldersWithExtensions, esto devuelve archivos directamente, no carpetas.
+     */
+    fun findAllFilesByExtensions(extensions: List<String>, maxDepth: Int = 6): List<FileItem> {
+        val matchingFiles = mutableListOf<File>()
+        
+        fun searchRecursive(directory: File, currentDepth: Int) {
+            if (currentDepth > maxDepth || !directory.exists() || !directory.isDirectory) return
+            
+            try {
+                directory.listFiles()?.forEach { file ->
+                    when {
+                        file.isFile -> {
+                            val ext = file.extension.lowercase()
+                            if (ext in extensions) {
+                                matchingFiles.add(file)
+                            }
+                        }
+                        file.isDirectory && !file.name.startsWith(".") -> {
+                            searchRecursive(file, currentDepth + 1)
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                // Ignorar errores de permisos
+            }
+        }
+        
+        searchRecursive(rootDirectory, 0)
+        
+        return matchingFiles
+            .sortedBy { it.name.lowercase() }
+            .map { it.toFileItem() }
+    }
+
+    /**
+     * Lista directorios conocidos que suelen contener un tipo de contenido.
+     * Por ejemplo: DCIM y Pictures para imágenes.
+     */
+    fun listCommonMediaFolders(type: MediaType): List<FileItem> {
+        val commonFolders = when (type) {
+            MediaType.IMAGES -> listOf("DCIM", "Pictures", "Screenshots", "Camera")
+            MediaType.VIDEOS -> listOf("DCIM", "Movies", "Video")
+            MediaType.AUDIO -> listOf("Music", "Podcasts", "Recordings")
+            MediaType.DOCUMENTS -> listOf("Documents", "Download")
+            MediaType.DOWNLOADS -> listOf("Download")
+        }
+        
+        return commonFolders
+            .mapNotNull { folderName ->
+                val folder = File(rootDirectory, folderName)
+                if (folder.exists() && folder.isDirectory) {
+                    folder.toFileItem()
+                } else null
+            }
+    }
+
+    /**
      * Crea una nueva carpeta.
      *
      * @param parentPath Ruta del directorio padre
@@ -255,4 +366,11 @@ class FileSystemManager(private val context: Context) {
             }
         }
     }
+}
+
+/**
+ * Tipos de contenido multimedia comunes.
+ */
+enum class MediaType {
+    IMAGES, VIDEOS, AUDIO, DOCUMENTS, DOWNLOADS
 }

@@ -1,5 +1,6 @@
 package dall.app.omniflow.mobile.ui.components
 
+import android.os.Environment
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -44,6 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dall.app.omniflow.core.model.FileItem
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -97,7 +99,7 @@ fun FileListItem(
                 .padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Icono del archivo o checkbox de selección
+            // Thumbnail o checkbox de selección
             Box(
                 modifier = Modifier.size(48.dp),
                 contentAlignment = Alignment.Center
@@ -114,7 +116,11 @@ fun FileListItem(
                         modifier = Modifier.size(24.dp)
                     )
                 } else {
-                    FileIcon(item = item)
+                    FileThumbnail(
+                        item = item,
+                        rootPath = Environment.getExternalStorageDirectory(),
+                        size = 48.dp
+                    )
                 }
             }
 
@@ -226,23 +232,12 @@ fun FileGridItem(
                 }
             }
 
-            // Icono grande
-            Box(
-                modifier = Modifier
-                    .size(56.dp)
-                    .background(
-                        color = getFileIconColor(item).copy(alpha = 0.15f),
-                        shape = RoundedCornerShape(12.dp)
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = getFileIcon(item),
-                    contentDescription = null,
-                    tint = getFileIconColor(item),
-                    modifier = Modifier.size(32.dp)
-                )
-            }
+            // Thumbnail grande
+            FileThumbnail(
+                item = item,
+                rootPath = Environment.getExternalStorageDirectory(),
+                size = 80.dp
+            )
 
             Spacer(modifier = Modifier.height(8.dp))
 
