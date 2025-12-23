@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- App -->
+    <string name="app_name">OmniFlow</string>
+    
+    <!-- Navigation Drawer -->
+    <string name="nav_home">Inicio</string>
+    <string name="nav_storage">Almacenamiento</string>
+    <string name="nav_images">Imágenes</string>
+    <string name="nav_videos">Videos</string>
+    <string name="nav_documents">Documentos</string>
+    <string name="nav_server">Servidor</string>
+    <string name="nav_settings">Ajustes</string>
+    
+    <!-- Categories -->
+    <string name="category_storage">ALMACENAMIENTO</string>
+    <string name="category_libraries">BIBLIOTECAS</string>
+    <string name="category_tools">HERRAMIENTAS</string>
+    
+    <!-- Actions -->
+    <string name="action_open_menu">Abrir menú</string>
+    <string name="action_close">Cerrar</string>
+    <string name="action_back">Volver</string>
+    <string name="action_search">Buscar</string>
+    <string name="action_refresh">Refrescar</string>
+    <string name="action_sort">Ordenar</string>
+    <string name="action_select_all">Seleccionar todo</string>
+    <string name="action_delete">Eliminar</string>
+    <string name="action_rename">Renombrar</string>
+    <string name="action_share">Compartir</string>
+    <string name="action_create_folder">Crear carpeta</string>
+    <string name="action_toggle_view">Cambiar vista</string>
+    <string name="action_more">Más</string>
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_accept">Aceptar</string>
+    <string name="action_confirm">Confirmar</string>
+    <string name="action_expand">Expandir</string>
+    <string name="action_collapse">Colapsar</string>
+    <string name="action_open">Abrir</string>
+    <string name="action_open_with">Abrir con…</string>
+    
+    <!-- Search -->
+    <string name="search_files">Buscar archivos…</string>
+    <string name="search_images">Buscar imágenes…</string>
+    <string name="search_videos">Buscar videos…</string>
+    <string name="search_documents">Buscar documentos…</string>
+    
+    <!-- Sort options -->
+    <string name="sort_by">Ordenar por</string>
+    <string name="sort_name">Por nombre</string>
+    <string name="sort_size">Por tamaño</string>
+    <string name="sort_date">Por fecha</string>
+    <string name="sort_type">Por tipo</string>
+    
+    <!-- View types -->
+    <string name="view_list">Lista</string>
+    <string name="view_grid">Cuadrícula</string>
+    
+    <!-- Storage info -->
+    <string name="storage_internal">Almacenamiento Interno</string>
+    <string name="storage_external">Almacenamiento Externo</string>
+    <string name="storage_memory">Memoria (RAM)</string>
+    <string name="storage_free">%s libre</string>
+    <string name="storage_total">Total: %s</string>
+    
+    <!-- File types -->
+    <string name="file">Archivo</string>
+    <string name="folder">Carpeta</string>
+    <string name="image">Imagen</string>
+    <string name="video">Video</string>
+    <string name="document">Documento</string>
+    <string name="audio">Audio</string>
+    
+    <!-- File info -->
+    <string name="file_size">Tamaño</string>
+    <string name="file_date">Fecha</string>
+    <string name="file_type">Tipo</string>
+    <string name="file_path">Ruta</string>
+    <string name="items_count">%d elementos</string>
+    <string name="selected_count">%d seleccionados</string>
+    
+    <!-- Settings -->
+    <string name="settings_title">Ajustes</string>
+    <string name="settings_visualization">Visualización</string>
+    <string name="settings_appearance">Apariencia</string>
+    <string name="settings_storage">Almacenamiento</string>
+    <string name="settings_about">Acerca de</string>
+    
+    <!-- Settings - Visualization -->
+    <string name="settings_hidden_files">Archivos ocultos</string>
+    <string name="settings_hidden_files_desc">Mostrar archivos que empiezan con punto</string>
+    <string name="settings_default_view">Vista por defecto</string>
+    <string name="settings_sorting">Ordenamiento</string>
+    
+    <!-- Settings - Appearance -->
+    <string name="settings_theme">Tema de la aplicación</string>
+    <string name="settings_theme_light">Claro</string>
+    <string name="settings_theme_dark">Oscuro</string>
+    <string name="settings_theme_system">Sistema</string>
+    <string name="settings_dynamic_colors">Colores dinámicos</string>
+    <string name="settings_dynamic_colors_desc">Usar colores del fondo de pantalla (Android 12+)</string>
+    <string name="settings_language">Idioma de la aplicación</string>
+    <string name="settings_language_system">Predeterminado del sistema</string>
+    <string name="settings_language_english">English</string>
+    <string name="settings_language_spanish">Español</string>
+    <string name="settings_language_korean">한국어</string>
+    <string name="dialog_select_language">Seleccionar idioma</string>
+    <string name="message_language_changed">✓ Idioma cambiado</string>
+    
+    <!-- Settings - Storage -->
+    <string name="settings_clear_cache">Limpiar caché</string>
+    <string name="settings_clear_cache_desc">Liberar espacio eliminando archivos temporales</string>
+    
+    <!-- Settings - About -->
+    <string name="about_version">Versión 1.0.0</string>
+    <string name="about_description">Explorador de archivos multiplataforma con servidor HTTP integrado.</string>
+    <string name="about_tech">Desarrollado con Jetpack Compose y Material Design 3.</string>
+    
+    <!-- Dialogs -->
+    <string name="dialog_select_theme">Seleccionar tema</string>
+    <string name="dialog_delete_title">¿Eliminar archivos?</string>
+    <string name="dialog_delete_message">Esta acción no se puede deshacer</string>
+    <string name="dialog_create_folder_title">Crear carpeta</string>
+    <string name="dialog_folder_name">Nombre de la carpeta</string>
+    <string name="dialog_rename_title">Renombrar</string>
+    <string name="dialog_new_name">Nuevo nombre</string>
+    
+    <!-- Messages -->
+    <string name="message_url_copied">✓ URL copiada al portapapeles</string>
+    <string name="message_theme_changed">✓ Tema cambiado a: %s</string>
+    <string name="message_cache_cleared">✓ Caché limpiada</string>
+    <string name="message_cache_error">✗ Error al limpiar caché</string>
+    <string name="message_dynamic_colors_enabled">✓ Colores dinámicos activados</string>
+    <string name="message_dynamic_colors_disabled">✓ Colores dinámicos desactivados</string>
+    <string name="message_folder_created">✓ Carpeta creada</string>
+    <string name="message_file_renamed">✓ Archivo renombrado</string>
+    <string name="message_files_deleted">✓ %d archivos eliminados</string>
+    <string name="message_error">Error: %s</string>
+    
+    <!-- Empty states -->
+    <string name="empty_folder">Esta carpeta está vacía</string>
+    <string name="empty_search">No se encontraron resultados</string>
+    <string name="empty_images">No se encontraron imágenes</string>
+    <string name="empty_videos">No se encontraron videos</string>
+    <string name="empty_documents">No se encontraron documentos</string>
+    
+    <!-- Loading -->
+    <string name="loading">Cargando…</string>
+    <string name="loading_files">Cargando archivos…</string>
+    
+    <!-- Server -->
+    <string name="server_title">Servidor HTTP</string>
+    <string name="server_start">Iniciar servidor</string>
+    <string name="server_stop">Detener servidor</string>
+    <string name="server_status_running">Servidor en ejecución</string>
+    <string name="server_status_stopped">Servidor detenido</string>
+    <string name="server_url">URL del servidor</string>
+    <string name="server_port">Puerto</string>
+    <string name="server_copy_url">Copiar URL</string>
+    <string name="server_subtitle">Servidor de Archivos</string>
+    <string name="server_description">Comparte tus archivos con cualquier dispositivo en la misma red WiFi</string>
+    <string name="server_qr_hint">Escanea el código QR para conectar</string>
+    <string name="server_address">Dirección del servidor:</string>
+    <string name="server_open_hint">Abre esta URL en cualquier navegador\nde un dispositivo en la misma red WiFi</string>
+    <string name="server_wifi_required">Conecta a una red WiFi para usar el servidor</string>
+    <string name="server_logs_title">📋 Registros de actividad</string>
+    <string name="server_logs_clear">Limpiar logs</string>
+    <string name="server_logs_empty">Sin registros aún</string>
+    <string name="server_logs_hint">Inicia el servidor para ver la actividad</string>
+    
+    <!-- Placeholder -->
+    <string name="placeholder_in_development">%s (En desarrollo)</string>
+    <string name="placeholder_coming_soon">Esta sección estará disponible próximamente</string>
+</resources>

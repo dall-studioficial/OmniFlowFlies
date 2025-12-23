@@ -48,6 +48,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.filled.ViewList
 import androidx.compose.material3.AlertDialog
@@ -64,6 +65,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -84,11 +87,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dall.app.omniflow.mobile.R
 import androidx.core.content.FileProvider
 import dall.app.omniflow.core.model.FileItem
 import dall.app.omniflow.core.viewmodel.FileExplorerState
@@ -97,6 +102,7 @@ import dall.app.omniflow.core.viewmodel.SortBy
 import dall.app.omniflow.core.viewmodel.ViewType
 import dall.app.omniflow.mobile.ui.components.FileGridItem
 import dall.app.omniflow.mobile.ui.components.FileListItem
+import dall.app.omniflow.mobile.ui.utils.isTablet
 import kotlinx.coroutines.launch
 
 /**
@@ -114,9 +120,12 @@ fun FileExplorerScreen(
     val viewType by viewModel.viewType.collectAsState()
     val sortBy by viewModel.sortBy.collectAsState()
     val isSelectionMode by viewModel.isSelectionMode.collectAsState()
+    val isSearchActive by viewModel.isSearchActive.collectAsState()
+    val searchQuery by viewModel.searchQuery.collectAsState()
 
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val isTabletDevice = isTablet()
 
     // Limpiar filtros y navegar al inicio al entrar en la pantalla de almacenamiento
     androidx.compose.runtime.LaunchedEffect(Unit) {
@@ -132,8 +141,12 @@ fun FileExplorerScreen(
     var showOptionsMenu by remember { mutableStateOf(false) }
     var showFileOptionsSheet by remember { mutableStateOf<FileItem?>(null) }
 
-    // Manejar botón atrás
-    BackHandler(enabled = state is FileExplorerState.Success) {
+    // Manejar botón atrás SOLO si hay modo de selección O se puede navegar hacia atrás
+    val currentState = state as? FileExplorerState.Success
+    val canNavigateBack = currentState?.parentPath != null
+    val shouldHandleBack = isSelectionMode || canNavigateBack
+    
+    BackHandler(enabled = shouldHandleBack) {
         if (isSelectionMode) {
             viewModel.clearSelection()
         } else {
@@ -153,8 +166,8 @@ fun FileExplorerScreen(
                         viewModel.deleteSelected { success, fail ->
                             scope.launch {
                                 snackbarHostState.showSnackbar(
-                                    if (fail == 0) "✓ $success elementos eliminados"
-                                    else "Eliminados: $success, Fallidos: $fail"
+                                    if (fail == 0) context.getString(R.string.message_files_deleted, success)
+                                    else "$success/${success+fail}"
                                 )
                             }
                         }
@@ -167,23 +180,113 @@ fun FileExplorerScreen(
                 
                 TopAppBar(
                     title = {
-                        Text(
-                            text = folderName,
-                            fontWeight = FontWeight.Medium
-                        )
+                        if (isSearchActive) {
+                            // Barra de búsqueda expandida
+                            TextField(
+                                value = searchQuery,
+                                onValueChange = { viewModel.updateSearchQuery(it) },
+                                modifier = Modifier.fillMaxWidth(),
+                                placeholder = {
+                                    Text(stringResource(R.string.search_files))
+                                },
+                                singleLine = true,
+                                colors = TextFieldDefaults.colors(
+                                    focusedContainerColor = androidx.compose.ui.graphics.Color.Transparent,
+                                    unfocusedContainerColor = androidx.compose.ui.graphics.Color.Transparent,
+                                    focusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+                                    unfocusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent
+                                )
+                            )
+                        } else {
+                            Text(
+                                text = folderName,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
                     },
                     navigationIcon = {
-                        IconButton(onClick = onOpenDrawer) {
-                            Icon(
-                                imageVector = Icons.Default.Menu,
-                                contentDescription = "Abrir menú"
-                            )
+                        if (isSearchActive) {
+                            // Botón de cerrar búsqueda
+                            IconButton(onClick = { viewModel.deactivateSearch() }) {
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = stringResource(R.string.action_close)
+                                )
+                            }
+                        } else if (!isTabletDevice) {
+                            IconButton(onClick = onOpenDrawer) {
+                                Icon(
+                                    imageVector = Icons.Default.Menu,
+                                    contentDescription = stringResource(R.string.action_open_menu)
+                                )
+                            }
+                        }
+                    },
+                    actions = {
+                        if (!isSearchActive) {
+                            // Botón de búsqueda
+                            IconButton(onClick = { viewModel.activateSearch() }) {
+                                Icon(
+                                    imageVector = Icons.Default.Search,
+                                    contentDescription = stringResource(R.string.action_search)
+                                )
+                            }
+                            
+                            // Cambiar vista Lista/Grid
+                            IconButton(onClick = { viewModel.toggleViewType() }) {
+                                Icon(
+                                    imageVector = if (viewType == ViewType.LIST) Icons.Default.GridView
+                                                  else Icons.Default.ViewList,
+                                    contentDescription = stringResource(R.string.action_toggle_view)
+                                )
+                            }
+                            
+                            // Menú de ordenamiento
+                            Box {
+                                IconButton(onClick = { showSortMenu = true }) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.Sort,
+                                        contentDescription = stringResource(R.string.action_sort)
+                                    )
+                                }
+                                DropdownMenu(
+                                    expanded = showSortMenu,
+                                    onDismissRequest = { showSortMenu = false }
+                                ) {
+                                    SortBy.entries.forEach { sort ->
+                                        DropdownMenuItem(
+                                            text = {
+                                                Text(
+                                                    when(sort) {
+                                                        SortBy.NAME -> stringResource(R.string.sort_name)
+                                                        SortBy.SIZE -> stringResource(R.string.sort_size)
+                                                        SortBy.DATE -> stringResource(R.string.sort_date)
+                                                        SortBy.TYPE -> stringResource(R.string.sort_type)
+                                                    }
+                                                )
+                                            },
+                                            onClick = {
+                                                viewModel.setSortBy(sort)
+                                                showSortMenu = false
+                                            },
+                                            leadingIcon = {
+                                                if (sortBy == sort) {
+                                                    Icon(
+                                                        Icons.Default.Check,
+                                                        contentDescription = null,
+                                                        tint = MaterialTheme.colorScheme.primary
+                                                    )
+                                                }
+                                            }
+                                        )
+                                    }
+                                }
+                            }
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = MaterialTheme.colorScheme.surface
-                    ),
-                    windowInsets = TopAppBarDefaults.windowInsets
+                    )
                 )
             }
         },
@@ -263,7 +366,8 @@ fun FileExplorerScreen(
                 viewModel.createFolder(name) { success ->
                     scope.launch {
                         snackbarHostState.showSnackbar(
-                            if (success) "✓ Carpeta creada" else "✗ Error al crear carpeta"
+                            if (success) context.getString(R.string.message_folder_created) 
+                            else context.getString(R.string.message_error, "")
                         )
                     }
                 }
@@ -365,7 +469,7 @@ private fun openFile(
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         
-        context.startActivity(Intent.createChooser(intent, "Abrir con"))
+        context.startActivity(Intent.createChooser(intent, context.getString(R.string.action_share)))
     } catch (e: Exception) {
         // Si no hay app disponible, mostrar mensaje
     }
@@ -386,7 +490,8 @@ private fun ExplorerTopBar(
     onSortBy: (SortBy) -> Unit,
     showOptionsMenu: Boolean,
     onShowOptionsMenu: (Boolean) -> Unit,
-    onOpenDrawer: () -> Unit = {}
+    onOpenDrawer: () -> Unit = {},
+    isTabletDevice: Boolean = false
 ) {
     TopAppBar(
         title = {
@@ -414,12 +519,12 @@ private fun ExplorerTopBar(
                         contentDescription = "Volver"
                     )
                 }
-            } else {
-                // Botón del menú cuando estás en la raíz
+            } else if (!isTabletDevice) {
+                // Botón del menú cuando estás en la raíz (solo en móviles)
                 IconButton(onClick = onOpenDrawer) {
                     Icon(
                         Icons.Default.Menu,
-                        contentDescription = "Abrir menú"
+                        contentDescription = stringResource(R.string.action_open_menu)
                     )
                 }
             }
@@ -497,18 +602,18 @@ private fun SelectionTopBar(
     TopAppBar(
         title = {
             Text(
-                text = "$selectedCount seleccionados",
+                text = stringResource(R.string.selected_count, selectedCount),
                 fontWeight = FontWeight.SemiBold
             )
         },
         navigationIcon = {
             IconButton(onClick = onClose) {
-                Icon(Icons.Default.Close, contentDescription = "Cancelar selección")
+                Icon(Icons.Default.Close, contentDescription = stringResource(R.string.action_cancel))
             }
         },
         actions = {
             IconButton(onClick = onSelectAll) {
-                Icon(Icons.Default.SelectAll, contentDescription = "Seleccionar todo")
+                Icon(Icons.Default.SelectAll, contentDescription = stringResource(R.string.action_select_all))
             }
             IconButton(
                 onClick = onDelete,
@@ -516,16 +621,15 @@ private fun SelectionTopBar(
             ) {
                 Icon(
                     Icons.Default.Delete,
-                    contentDescription = "Eliminar",
-                    tint = if (selectedCount > 0) Color(0xFFFF5252) 
+                    contentDescription = stringResource(R.string.action_delete),
+                    tint = if (selectedCount > 0) Color(0xFFFF5252)
                            else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
                 )
             }
         },
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = MaterialTheme.colorScheme.primaryContainer
-        ),
-        windowInsets = TopAppBarDefaults.windowInsets
+        )
     )
 }
 
@@ -596,11 +700,11 @@ private fun FileListContent(
         }
         ViewType.GRID -> {
             LazyVerticalGrid(
-                columns = GridCells.Adaptive(minSize = 100.dp),
+                columns = GridCells.Adaptive(minSize = 90.dp),
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(16.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                contentPadding = PaddingValues(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 items(items, key = { it.path }) { item ->
                     FileGridItem(
@@ -626,7 +730,7 @@ private fun LoadingContent() {
             CircularProgressIndicator()
             Spacer(modifier = Modifier.height(16.dp))
             Text(
-                text = "Cargando archivos...",
+                text = stringResource(R.string.loading_files),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
             )
@@ -660,7 +764,7 @@ private fun ErrorContent(
             )
             Spacer(modifier = Modifier.height(16.dp))
             Button(onClick = onRetry) {
-                Text("Reintentar")
+                Text(stringResource(R.string.action_refresh))
             }
         }
     }
@@ -682,13 +786,13 @@ private fun EmptyContent() {
             )
             Spacer(modifier = Modifier.height(16.dp))
             Text(
-                text = "Carpeta vacía",
+                text = stringResource(R.string.empty_folder),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Medium
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "No hay archivos ni carpetas aquí",
+                text = stringResource(R.string.empty_folder),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
             )
@@ -712,12 +816,12 @@ private fun CreateFolderDialog(
                 tint = MaterialTheme.colorScheme.primary
             )
         },
-        title = { Text("Nueva carpeta") },
+        title = { Text(stringResource(R.string.dialog_create_folder_title)) },
         text = {
             OutlinedTextField(
                 value = folderName,
                 onValueChange = { folderName = it },
-                label = { Text("Nombre de la carpeta") },
+                label = { Text(stringResource(R.string.dialog_folder_name)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -727,12 +831,12 @@ private fun CreateFolderDialog(
                 onClick = { onCreate(folderName) },
                 enabled = folderName.isNotBlank()
             ) {
-                Text("Crear")
+                Text(stringResource(R.string.action_create_folder))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancelar")
+                Text(stringResource(R.string.action_cancel))
             }
         }
     )
@@ -755,12 +859,12 @@ private fun RenameDialog(
                 tint = MaterialTheme.colorScheme.primary
             )
         },
-        title = { Text("Renombrar") },
+        title = { Text(stringResource(R.string.dialog_rename_title)) },
         text = {
             OutlinedTextField(
                 value = newName,
                 onValueChange = { newName = it },
-                label = { Text("Nuevo nombre") },
+                label = { Text(stringResource(R.string.dialog_new_name)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -770,12 +874,12 @@ private fun RenameDialog(
                 onClick = { onRename(newName) },
                 enabled = newName.isNotBlank() && newName != currentName
             ) {
-                Text("Renombrar")
+                Text(stringResource(R.string.action_rename))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancelar")
+                Text(stringResource(R.string.action_cancel))
             }
         }
     )
@@ -797,11 +901,10 @@ private fun DeleteConfirmDialog(
                 tint = Color(0xFFFF5252)
             )
         },
-        title = { Text("Eliminar ${if (isDirectory) "carpeta" else "archivo"}") },
+        title = { Text(stringResource(R.string.dialog_delete_title)) },
         text = {
             Text(
-                text = "¿Estás seguro de eliminar \"$itemName\"?" +
-                        if (isDirectory) "\n\nTodo el contenido será eliminado permanentemente." else ""
+                text = "${stringResource(R.string.dialog_delete_message)}\n\n\"$itemName\""
             )
         },
         confirmButton = {
@@ -811,12 +914,12 @@ private fun DeleteConfirmDialog(
                     containerColor = Color(0xFFFF5252)
                 )
             ) {
-                Text("Eliminar")
+                Text(stringResource(R.string.action_delete))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancelar")
+                Text(stringResource(R.string.action_cancel))
             }
         }
     )
@@ -861,7 +964,7 @@ maxLines = 2,
 overflow = TextOverflow.Ellipsis
 )
 Text(
-text = if (item.isDirectory) "Carpeta" else item.formattedSize,
+text = if (item.isDirectory) stringResource(R.string.folder) else item.formattedSize,
 style = MaterialTheme.typography.bodySmall,
 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
 )
@@ -873,22 +976,22 @@ Spacer(modifier = Modifier.height(8.dp))
 // Opciones
 BottomSheetOption(
 icon = if (item.isDirectory) Icons.Default.ChevronRight else Icons.Default.ChevronRight,
-text = if (item.isDirectory) "Abrir" else "Abrir con...",
+text = if (item.isDirectory) stringResource(R.string.action_open) else stringResource(R.string.action_open_with),
 onClick = onOpen
 )
 BottomSheetOption(
 icon = Icons.Default.SelectAll,
-text = "Seleccionar",
+text = stringResource(R.string.action_select_all),
 onClick = onSelect
 )
 BottomSheetOption(
 icon = Icons.Default.Edit,
-text = "Renombrar",
+text = stringResource(R.string.action_rename),
 onClick = onRename
 )
 BottomSheetOption(
 icon = Icons.Default.Delete,
-text = "Eliminar",
+text = stringResource(R.string.action_delete),
 textColor = Color(0xFFFF5252),
 onClick = onDelete
 )

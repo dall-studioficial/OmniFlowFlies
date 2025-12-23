@@ -88,6 +88,13 @@ class LocalFileViewModel(application: Application) : AndroidViewModel(applicatio
     private val _activeFilter = MutableStateFlow<List<String>?>(null)
     val activeFilter: StateFlow<List<String>?> = _activeFilter.asStateFlow()
 
+    // Búsqueda
+    private val _searchQuery = MutableStateFlow("")
+    val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
+    
+    private val _isSearchActive = MutableStateFlow(false)
+    val isSearchActive: StateFlow<Boolean> = _isSearchActive.asStateFlow()
+
     // Historial de navegación para volver atrás
     private val navigationStack = Stack<String>()
 
@@ -111,11 +118,19 @@ class LocalFileViewModel(application: Application) : AndroidViewModel(applicatio
                     val response = fileSystemManager.listDirectory(path)
                     var items = response.items
                     
-                    // Aplicar filtro si está activo
+                    // Aplicar filtro por extensión si está activo
                     val filter = _activeFilter.value
                     if (filter != null) {
                         items = items.filter { item ->
                             item.isDirectory || item.extension?.lowercase() in filter
+                        }
+                    }
+                    
+                    // Aplicar búsqueda si está activa
+                    val query = _searchQuery.value
+                    if (query.isNotBlank()) {
+                        items = items.filter { item ->
+                            item.name.contains(query, ignoreCase = true)
                         }
                     }
                     
@@ -218,6 +233,70 @@ class LocalFileViewModel(application: Application) : AndroidViewModel(applicatio
     fun toggleShowHiddenFiles() {
         _showHiddenFiles.value = !_showHiddenFiles.value
         refresh()
+    }
+
+    /**
+     * Activa la búsqueda.
+     */
+    fun activateSearch() {
+        _isSearchActive.value = true
+    }
+
+    /**
+     * Desactiva la búsqueda y limpia el query.
+     */
+    fun deactivateSearch() {
+        _isSearchActive.value = false
+        _searchQuery.value = ""
+        refresh()
+    }
+
+    /**
+     * Actualiza el query de búsqueda y realiza búsqueda recursiva en el contexto actual.
+     */
+    fun updateSearchQuery(query: String) {
+        _searchQuery.value = query
+        
+        if (query.isBlank()) {
+            // Si el query está vacío, restaurar vista normal
+            refresh()
+            return
+        }
+        
+        // Realizar búsqueda recursiva en el contexto actual
+        viewModelScope.launch {
+            _state.value = FileExplorerState.Loading
+            
+            withContext(Dispatchers.IO) {
+                try {
+                    // Buscar recursivamente desde el path actual
+                    val searchResults = fileSystemManager.searchFilesByName(
+                        path = currentPath,
+                        query = query,
+                        maxDepth = 6
+                    )
+                    
+                    val sortedResults = sortItems(searchResults)
+                    
+                    val currentState = _state.value
+                    val currentPathDisplay = if (currentState is FileExplorerState.Success) {
+                        currentState.currentPath
+                    } else {
+                        "Resultados de búsqueda"
+                    }
+                    
+                    _state.value = FileExplorerState.Success(
+                        currentPath = "$currentPathDisplay (búsqueda: \"$query\")",
+                        parentPath = currentPath, // Guardar path original para volver
+                        items = sortedResults
+                    )
+                } catch (e: Exception) {
+                    _state.value = FileExplorerState.Error(
+                        message = "Error en la búsqueda: ${e.message}"
+                    )
+                }
+            }
+        }
     }
 
     /**

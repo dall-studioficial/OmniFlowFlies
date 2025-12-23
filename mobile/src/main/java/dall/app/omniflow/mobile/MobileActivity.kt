@@ -1,8 +1,10 @@
 package dall.app.omniflow.mobile
 
 import android.Manifest
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -13,62 +15,73 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import dall.app.omniflow.core.model.DeviceType
+import dall.app.omniflow.core.preferences.AppPreferences
 import dall.app.omniflow.core.viewmodel.LocalFileViewModel
 import dall.app.omniflow.core.viewmodel.ServerViewModel
 import dall.app.omniflow.mobile.ui.MobileMainScreen
 import dall.app.omniflow.mobile.ui.PermissionRequestScreen
 import dall.app.omniflow.mobile.ui.theme.OmniFlowMobileTheme
+import java.util.Locale
 
 /**
  * Activity principal para la versión MOBILE (teléfonos y tablets).
- * Instancia los ViewModels desde :core usando ViewModels delegados.
- *
- * PATRÓN MVVM:
- * - View: MobileMainScreen (Compose)
- * - ViewModel: ServerViewModel, LocalFileViewModel (desde :core)
- * - Model: ServerState, FileItem, etc. (desde :core)
  */
 class MobileActivity : ComponentActivity() {
 
-    // ===== INYECCIÓN DE VIEWMODELS =====
-    // Los ViewModels viven en :core pero se instancian aquí usando el delegado by viewModels()
-    // Esto funciona porque extienden AndroidViewModel
-
-    /** ViewModel para el servidor HTTP */
     private val serverViewModel: ServerViewModel by viewModels()
-
-    /** ViewModel para el explorador de archivos local */
     private val fileViewModel: LocalFileViewModel by viewModels()
-
-    // Estado de permisos (solo relevante para mobile)
     private var hasStoragePermission by mutableStateOf(false)
+    
+    private lateinit var appPreferences: AppPreferences
+    private var currentTheme by mutableStateOf(AppPreferences.THEME_SYSTEM)
+    private var useDynamicColor by mutableStateOf(true)
 
-    // Launcher para permisos runtime
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { results ->
-        val anyGranted = results.values.any { it }
-        if (anyGranted) {
+        if (results.values.any { it }) {
             checkStoragePermission()
         }
     }
 
-    // Launcher para MANAGE_EXTERNAL_STORAGE (Android 11+)
     private val manageStorageLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
-    ) {
-        checkStoragePermission()
+    ) { checkStoragePermission() }
+
+
+    override fun attachBaseContext(newBase: Context) {
+        // Obtenemos el idioma guardado ANTES de que la Activity se cree.
+        val languageCode = AppPreferences(newBase).getLanguage()
+        
+        // Creamos una configuración con ese idioma.
+        val locale = if (languageCode.isBlank() || languageCode == AppPreferences.LANGUAGE_SYSTEM) {
+            // Si es el del sistema, no hacemos nada especial.
+            newBase.resources.configuration.locales[0]
+        } else {
+            Locale(languageCode)
+        }
+        val config = Configuration(newBase.resources.configuration).apply {
+            setLocale(locale)
+        }
+        
+        // Creamos un nuevo contexto con esa configuración y se lo pasamos a la Activity.
+        super.attachBaseContext(newBase.createConfigurationContext(config))
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Configurar ViewModel del servidor para esta plataforma
+        // La lógica de idioma ya no es necesaria aquí.
+        appPreferences = AppPreferences(applicationContext)
+        currentTheme = appPreferences.getTheme()
+        useDynamicColor = appPreferences.getDynamicColor()
+
         serverViewModel.deviceType = DeviceType.MOBILE
         serverViewModel.notificationActivityClass = MobileActivity::class.java
 
@@ -77,89 +90,79 @@ class MobileActivity : ComponentActivity() {
         requestPermissions()
 
         setContent {
-            OmniFlowMobileTheme {
+            val darkTheme = when (currentTheme) {
+                AppPreferences.THEME_LIGHT -> false
+                AppPreferences.THEME_DARK -> true
+                else -> isSystemInDarkTheme()
+            }
+            
+            OmniFlowMobileTheme(
+                darkTheme = darkTheme,
+                dynamicColor = useDynamicColor
+            ) {
                 if (!hasStoragePermission) {
-                    PermissionRequestScreen(
-                        onRequestPermission = { requestAllFilesAccess() }
-                    )
+                    PermissionRequestScreen { requestAllFilesAccess() }
                 } else {
                     MobileMainScreen(
                         serverViewModel = serverViewModel,
-                        fileViewModel = fileViewModel
+                        fileViewModel = fileViewModel,
+                        onThemeChanged = { newTheme ->
+                            appPreferences.setTheme(newTheme)
+                            currentTheme = newTheme
+                        },
+                        onDynamicColorChanged = { enabled ->
+                            appPreferences.setDynamicColor(enabled)
+                            useDynamicColor = enabled
+                        },
+                        onLanguageChanged = { langCode ->
+                            updateLanguage(langCode)
+                        }
                     )
                 }
             }
         }
+    }
+    
+    /**
+     * Guarda el idioma y recrea la Activity para aplicar los cambios.
+     * Esta es la implementación final y correcta.
+     */
+    private fun updateLanguage(languageCode: String) {
+        // 1. Guardar la preferencia de forma síncrona (con .commit()).
+        appPreferences.setLanguage(languageCode)
+
+        // 2. Recrear la activity. La nueva lógica en attachBaseContext hará el resto.
+        recreate()
     }
 
     override fun onResume() {
         super.onResume()
         checkStoragePermission()
         serverViewModel.checkNetworkStatus()
-
-        // Refrescar el explorador de archivos si hay permisos
         if (hasStoragePermission) {
             fileViewModel.refresh()
         }
     }
 
-    /**
-     * Verifica el permiso de almacenamiento para Android 11+
-     */
     private fun checkStoragePermission() {
-        hasStoragePermission = when {
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.R -> {
-                Environment.isExternalStorageManager()
-            }
-
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> {
-                ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_IMAGES) ==
-                        PackageManager.PERMISSION_GRANTED
-            }
-
-            else -> {
-                ContextCompat.checkSelfPermission(
-                    this,
-                    Manifest.permission.READ_EXTERNAL_STORAGE
-                ) == PackageManager.PERMISSION_GRANTED
-            }
+        hasStoragePermission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            Environment.isExternalStorageManager()
+        } else {
+            ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.READ_EXTERNAL_STORAGE
+            ) == PackageManager.PERMISSION_GRANTED
         }
     }
 
-    /**
-     * Solicita permisos según la versión de Android
-     */
     private fun requestPermissions() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) return
+
         val permissionsToRequest = mutableListOf<String>()
-
-        // Notificaciones (Android 13+)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
-                != PackageManager.PERMISSION_GRANTED
-            ) {
-                permissionsToRequest.add(Manifest.permission.POST_NOTIFICATIONS)
-            }
-
-            // Permisos de media
-            listOf(
-                Manifest.permission.READ_MEDIA_IMAGES,
-                Manifest.permission.READ_MEDIA_VIDEO,
-                Manifest.permission.READ_MEDIA_AUDIO
-            ).forEach { permission ->
-                if (ContextCompat.checkSelfPermission(
-                        this,
-                        permission
-                    ) != PackageManager.PERMISSION_GRANTED
-                ) {
-                    permissionsToRequest.add(permission)
-                }
-            }
-        } else if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_EXTERNAL_STORAGE)
-                != PackageManager.PERMISSION_GRANTED
-            ) {
-                permissionsToRequest.add(Manifest.permission.READ_EXTERNAL_STORAGE)
-            }
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_EXTERNAL_STORAGE)
+            != PackageManager.PERMISSION_GRANTED
+        ) {
+            permissionsToRequest.add(Manifest.permission.READ_EXTERNAL_STORAGE)
         }
 
         if (permissionsToRequest.isNotEmpty()) {
@@ -167,9 +170,6 @@ class MobileActivity : ComponentActivity() {
         }
     }
 
-    /**
-     * Solicita acceso a todos los archivos (Android 11+)
-     */
     private fun requestAllFilesAccess() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             try {
@@ -178,13 +178,8 @@ class MobileActivity : ComponentActivity() {
                 }
                 manageStorageLauncher.launch(intent)
             } catch (e: Exception) {
-                try {
-                    val intent = Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)
-                    manageStorageLauncher.launch(intent)
-                } catch (e2: Exception) {
-                    // Fallback: asumir permisos concedidos para continuar
-                    hasStoragePermission = true
-                }
+                val intent = Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)
+                manageStorageLauncher.launch(intent)
             }
         }
     }

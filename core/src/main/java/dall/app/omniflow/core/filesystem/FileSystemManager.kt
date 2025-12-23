@@ -248,6 +248,55 @@ class FileSystemManager(private val context: Context) {
     }
 
     /**
+     * Busca archivos por nombre en un directorio específico de forma recursiva.
+     * @param path Ruta del directorio donde buscar (vacío = raíz)
+     * @param query Texto a buscar en el nombre del archivo (case-insensitive)
+     * @param maxDepth Profundidad máxima de búsqueda
+     * @return Lista de archivos que coinciden con la búsqueda
+     */
+    fun searchFilesByName(path: String = "", query: String, maxDepth: Int = 6): List<FileItem> {
+        if (query.isBlank()) return emptyList()
+        
+        val startDirectory = if (path.isEmpty()) {
+            rootDirectory
+        } else {
+            File(path)
+        }
+        
+        if (!startDirectory.exists() || !startDirectory.isDirectory) {
+            return emptyList()
+        }
+        
+        val matchingFiles = mutableListOf<File>()
+        
+        fun searchRecursive(directory: File, currentDepth: Int) {
+            if (currentDepth > maxDepth || !directory.exists() || !directory.isDirectory) return
+            
+            try {
+                directory.listFiles()?.forEach { file ->
+                    // Buscar en el nombre del archivo (case-insensitive)
+                    if (file.name.contains(query, ignoreCase = true)) {
+                        matchingFiles.add(file)
+                    }
+                    
+                    // Continuar buscando en subdirectorios
+                    if (file.isDirectory && !file.name.startsWith(".")) {
+                        searchRecursive(file, currentDepth + 1)
+                    }
+                }
+            } catch (e: Exception) {
+                // Ignorar errores de permisos
+            }
+        }
+        
+        searchRecursive(startDirectory, 0)
+        
+        return matchingFiles
+            .sortedBy { it.name.lowercase() }
+            .map { it.toFileItem() }
+    }
+
+    /**
      * Lista directorios conocidos que suelen contener un tipo de contenido.
      * Por ejemplo: DCIM y Pictures para imágenes.
      */

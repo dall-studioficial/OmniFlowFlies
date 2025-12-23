@@ -42,12 +42,16 @@ import java.io.File
 /**
  * Componente que muestra un thumbnail para archivos.
  * Soporta imágenes, videos, audio, PDF, APK y carpetas.
+ * 
+ * @param showFolderThumbnails Si true, muestra thumbnails de carpetas (primera imagen).
+ *        Por defecto false (solo mostrar ícono de carpeta).
  */
 @Composable
 fun FileThumbnail(
     item: FileItem,
     rootPath: File,
     size: Dp = 48.dp,
+    showFolderThumbnails: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -55,14 +59,18 @@ fun FileThumbnail(
     var isLoading by remember(item.path) { mutableStateOf(true) }
 
     // Cargar thumbnail en segundo plano
-    LaunchedEffect(item.path) {
+    LaunchedEffect(item.path, showFolderThumbnails) {
         isLoading = true
         thumbnail = withContext(Dispatchers.IO) {
             try {
                 val file = File(rootPath, item.path)
                 if (item.isDirectory) {
-                    // Para carpetas, obtener la primera imagen
-                    ThumbnailGenerator.getFirstImageFromFolder(file)
+                    // Para carpetas, solo obtener thumbnail si está habilitado
+                    if (showFolderThumbnails) {
+                        ThumbnailGenerator.getFirstImageFromFolder(file)
+                    } else {
+                        null // No generar thumbnail, solo mostrar ícono
+                    }
                 } else {
                     // Para archivos, generar thumbnail según el tipo
                     ThumbnailGenerator.generateThumbnail(context, file)

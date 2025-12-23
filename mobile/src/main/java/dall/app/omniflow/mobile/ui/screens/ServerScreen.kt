@@ -53,15 +53,18 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dall.app.omniflow.mobile.R
 import dall.app.omniflow.core.model.LogLevel
 import dall.app.omniflow.core.model.ServerLog
 import dall.app.omniflow.core.model.ServerState
 import dall.app.omniflow.core.viewmodel.ServerViewModel
 import dall.app.omniflow.mobile.ui.components.QrCodeImage
+import dall.app.omniflow.mobile.ui.utils.isTablet
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -80,6 +83,7 @@ fun ServerScreen(
     val serverState by viewModel.serverState.collectAsState()
     val logs by viewModel.logs.collectAsState()
     val isWifiConnected by viewModel.isWifiConnected.collectAsState()
+    val isTabletDevice = isTablet()
 
     androidx.compose.material3.Scaffold(
         contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0.dp),
@@ -87,22 +91,23 @@ fun ServerScreen(
             androidx.compose.material3.TopAppBar(
                 title = {
                     androidx.compose.material3.Text(
-                        text = "Servidor",
+                        text = stringResource(R.string.server_title),
                         fontWeight = androidx.compose.ui.text.font.FontWeight.Medium
                     )
                 },
                 navigationIcon = {
-                    androidx.compose.material3.IconButton(onClick = onOpenDrawer) {
-                        androidx.compose.material3.Icon(
-                            imageVector = androidx.compose.material.icons.Icons.Default.Menu,
-                            contentDescription = "Abrir menú"
-                        )
+                    if (!isTabletDevice) {
+                        androidx.compose.material3.IconButton(onClick = onOpenDrawer) {
+                            androidx.compose.material3.Icon(
+                                imageVector = androidx.compose.material.icons.Icons.Default.Menu,
+                                contentDescription = stringResource(R.string.action_open_menu)
+                            )
+                        }
                     }
                 },
                 colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
                     containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surface
-                ),
-                windowInsets = androidx.compose.material3.TopAppBarDefaults.windowInsets
+                )
             )
         },
         snackbarHost = { androidx.compose.material3.SnackbarHost(snackbarHostState) }
@@ -165,13 +170,13 @@ private fun InfoHeader() {
             Spacer(modifier = Modifier.width(12.dp))
             Column {
                 Text(
-                    text = "Servidor de Archivos",
+                    text = stringResource(R.string.server_subtitle),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onPrimaryContainer
                 )
                 Text(
-                    text = "Comparte tus archivos con cualquier dispositivo en la misma red WiFi",
+                    text = stringResource(R.string.server_description),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
                 )
@@ -260,7 +265,7 @@ private fun ServerStatusCard(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Escanea el código QR para conectar",
+                            text = stringResource(R.string.server_qr_hint),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
                         )
@@ -298,7 +303,7 @@ private fun ServerStatusCard(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Dirección del servidor:",
+                                    text = stringResource(R.string.server_address),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
                                 )
@@ -313,7 +318,7 @@ private fun ServerStatusCard(
                             IconButton(onClick = { onCopyUrl(url) }) {
                                 Icon(
                                     imageVector = Icons.Default.ContentCopy,
-                                    contentDescription = "Copiar URL",
+                                    contentDescription = stringResource(R.string.server_copy_url),
                                     tint = MaterialTheme.colorScheme.onPrimaryContainer
                                 )
                             }
@@ -323,7 +328,7 @@ private fun ServerStatusCard(
                     Spacer(modifier = Modifier.height(12.dp))
 
                     Text(
-                        text = "Abre esta URL en cualquier navegador\nde un dispositivo en la misma red WiFi",
+                        text = stringResource(R.string.server_open_hint),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                         textAlign = TextAlign.Center
@@ -353,7 +358,7 @@ private fun ServerStatusCard(
                     )
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
-                        text = "Conecta a una red WiFi para usar el servidor",
+                        text = stringResource(R.string.server_wifi_required),
                         style = MaterialTheme.typography.bodyMedium,
                         color = Color(0xFFFF9800)
                     )
@@ -389,7 +394,7 @@ private fun ServerStatusCard(
                 )
                 Spacer(modifier = Modifier.width(12.dp))
                 Text(
-                    text = if (isRunning) "Detener Servidor" else "Iniciar Servidor",
+                    text = if (isRunning) stringResource(R.string.server_stop) else stringResource(R.string.server_start),
                     fontWeight = FontWeight.Bold,
                     fontSize = 18.sp
                 )
@@ -457,7 +462,7 @@ private fun LogsSection(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "📋 Registros de actividad",
+                text = stringResource(R.string.server_logs_title),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold
             )
@@ -470,7 +475,7 @@ private fun LogsSection(
                 IconButton(onClick = onClearLogs) {
                     Icon(
                         imageVector = Icons.Default.Delete,
-                        contentDescription = "Limpiar logs",
+                        contentDescription = stringResource(R.string.server_logs_clear),
                         modifier = Modifier.size(20.dp),
                         tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
                     )
@@ -501,12 +506,12 @@ private fun LogsSection(
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "Sin registros aún",
+                            text = stringResource(R.string.server_logs_empty),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f)
                         )
                         Text(
-                            text = "Inicia el servidor para ver la actividad",
+                            text = stringResource(R.string.server_logs_hint),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
                         )

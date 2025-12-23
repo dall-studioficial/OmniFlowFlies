@@ -52,6 +52,9 @@ import java.util.Locale
 
 /**
  * Item de archivo o carpeta en vista de lista.
+ * 
+ * @param showFolderThumbnails Si true, muestra thumbnails de carpetas.
+ *        Por defecto false (solo para exploradores generales).
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -59,6 +62,7 @@ fun FileListItem(
     item: FileItem,
     isSelected: Boolean = false,
     isSelectionMode: Boolean = false,
+    showFolderThumbnails: Boolean = false,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -119,7 +123,8 @@ fun FileListItem(
                     FileThumbnail(
                         item = item,
                         rootPath = Environment.getExternalStorageDirectory(),
-                        size = 48.dp
+                        size = 48.dp,
+                        showFolderThumbnails = showFolderThumbnails
                     )
                 }
             }
@@ -164,21 +169,16 @@ fun FileListItem(
                 }
             }
 
-            // Indicador de carpeta (flecha)
-            if (item.isDirectory && !isSelectionMode) {
-                Icon(
-                    imageVector = Icons.Filled.Folder,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
-                    modifier = Modifier.size(20.dp)
-                )
-            }
+
         }
     }
 }
 
 /**
  * Item de archivo o carpeta en vista de grid.
+ * 
+ * @param showFolderThumbnails Si true, muestra thumbnails de carpetas.
+ *        Por defecto false (solo para exploradores generales).
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -186,6 +186,7 @@ fun FileGridItem(
     item: FileItem,
     isSelected: Boolean = false,
     isSelectionMode: Boolean = false,
+    showFolderThumbnails: Boolean = false,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -211,7 +212,7 @@ fun FileGridItem(
     ) {
         Column(
             modifier = Modifier
-                .padding(12.dp),
+                .padding(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             // Checkbox de selección
@@ -232,14 +233,15 @@ fun FileGridItem(
                 }
             }
 
-            // Thumbnail grande
+            // Thumbnail
             FileThumbnail(
                 item = item,
                 rootPath = Environment.getExternalStorageDirectory(),
-                size = 80.dp
+                size = 64.dp,
+                showFolderThumbnails = showFolderThumbnails
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(6.dp))
 
             // Nombre del archivo
             Text(
@@ -251,12 +253,14 @@ fun FileGridItem(
                 color = MaterialTheme.colorScheme.onSurface
             )
 
-            // Tamaño o tipo
-            Text(
-                text = if (item.isDirectory) "Carpeta" else item.formattedSize,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
-            )
+            // Tamaño solo para archivos (no mostrar "Carpeta")
+            if (!item.isDirectory) {
+                Text(
+                    text = item.formattedSize,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                )
+            }
         }
     }
 }

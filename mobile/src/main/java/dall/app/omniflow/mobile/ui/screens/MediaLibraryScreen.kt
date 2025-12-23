@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -18,9 +19,11 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.ViewList
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
@@ -31,6 +34,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -43,8 +48,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import dall.app.omniflow.mobile.R
 import androidx.core.content.FileProvider
 import dall.app.omniflow.core.model.FileItem
 import dall.app.omniflow.core.utils.StorageUtils
@@ -53,6 +60,7 @@ import dall.app.omniflow.core.viewmodel.LocalFileViewModel
 import dall.app.omniflow.core.viewmodel.ViewType
 import dall.app.omniflow.mobile.ui.components.FileGridItem
 import dall.app.omniflow.mobile.ui.components.FileListItem
+import dall.app.omniflow.mobile.ui.utils.isTablet
 import kotlinx.coroutines.launch
 
 /**
@@ -70,8 +78,11 @@ fun MediaLibraryScreen(
 ) {
     val state by viewModel.state.collectAsState()
     val viewType by viewModel.viewType.collectAsState()
+    val isSearchActive by viewModel.isSearchActive.collectAsState()
+    val searchQuery by viewModel.searchQuery.collectAsState()
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val isTabletDevice = isTablet()
 
     // Cargar carpetas con el tipo de archivo especificado al entrar
     LaunchedEffect(Unit) {
@@ -84,23 +95,19 @@ fun MediaLibraryScreen(
         viewModel.showFoldersWithExtensions(extensions, mediaTypeName)
     }
 
-    // Manejar botón atrás
-    BackHandler(enabled = state is FileExplorerState.Success) {
-        val currentState = state as? FileExplorerState.Success
-        // Si estamos en el nivel raíz de carpetas filtradas, no hacer nada
-        if (currentState != null && currentState.currentPath.startsWith("Carpetas con")) {
-            // Ya estamos en el nivel raíz, el usuario debe usar el drawer para cambiar
-        } else {
-            // Desde cualquier carpeta dentro de la vista filtrada, SIEMPRE volver a la vista raíz filtrada
-            // No permitir navegación jerárquica normal
-            val mediaTypeName = when {
-                extensions == StorageUtils.Extensions.IMAGES -> "imágenes"
-                extensions == StorageUtils.Extensions.VIDEOS -> "videos"
-                extensions == StorageUtils.Extensions.DOCUMENTS -> "documentos"
-                else -> "archivos"
-            }
-            viewModel.showFoldersWithExtensions(extensions, mediaTypeName)
+    // Manejar botón atrás SOLO cuando NO estamos en el nivel raíz
+    val currentState = state as? FileExplorerState.Success
+    val isAtRoot = currentState?.currentPath?.startsWith("Carpetas con") == true
+    
+    BackHandler(enabled = state is FileExplorerState.Success && !isAtRoot) {
+        // Desde cualquier carpeta dentro de la vista filtrada, SIEMPRE volver a la vista raíz filtrada
+        val mediaTypeName = when {
+            extensions == StorageUtils.Extensions.IMAGES -> "imágenes"
+            extensions == StorageUtils.Extensions.VIDEOS -> "videos"
+            extensions == StorageUtils.Extensions.DOCUMENTS -> "documentos"
+            else -> "archivos"
         }
+        viewModel.showFoldersWithExtensions(extensions, mediaTypeName)
     }
 
     Scaffold(
@@ -108,46 +115,84 @@ fun MediaLibraryScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    Text(
-                        text = title,
-                        fontWeight = FontWeight.Medium
-                    )
+                    if (isSearchActive) {
+                        // Barra de búsqueda expandida
+                        TextField(
+                            value = searchQuery,
+                            onValueChange = { viewModel.updateSearchQuery(it) },
+                            modifier = Modifier.fillMaxWidth(),
+                            placeholder = {
+                                Text(stringResource(if (title == context.getString(R.string.nav_images)) R.string.search_images else R.string.search_videos))
+                            },
+                            singleLine = true,
+                            colors = TextFieldDefaults.colors(
+                                focusedContainerColor = androidx.compose.ui.graphics.Color.Transparent,
+                                unfocusedContainerColor = androidx.compose.ui.graphics.Color.Transparent,
+                                focusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+                                unfocusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent
+                            )
+                        )
+                    } else {
+                        Text(
+                            text = title,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
                 },
                 navigationIcon = {
-                    IconButton(onClick = onOpenDrawer) {
-                        Icon(
-                            imageVector = Icons.Default.Menu,
-                            contentDescription = "Abrir menú"
-                        )
+                    if (isSearchActive) {
+                        // Botón de cerrar búsqueda
+                        IconButton(onClick = { viewModel.deactivateSearch() }) {
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = stringResource(R.string.action_close)
+                            )
+                        }
+                    } else if (!isTabletDevice) {
+                        IconButton(onClick = onOpenDrawer) {
+                            Icon(
+                                imageVector = Icons.Default.Menu,
+                                contentDescription = stringResource(R.string.action_open_menu)
+                            )
+                        }
                     }
                 },
                 actions = {
-                    // Cambiar vista
-                    IconButton(onClick = { viewModel.toggleViewType() }) {
-                        Icon(
-                            imageVector = if (viewType == ViewType.LIST) Icons.Default.GridView 
-                                          else Icons.Default.ViewList,
-                            contentDescription = "Cambiar vista"
-                        )
-                    }
-                    
-                    // Refrescar
-                    IconButton(onClick = { 
-                        val mediaTypeName = when {
-                            extensions == StorageUtils.Extensions.IMAGES -> "imágenes"
-                            extensions == StorageUtils.Extensions.VIDEOS -> "videos"
-                            extensions == StorageUtils.Extensions.DOCUMENTS -> "documentos"
-                            else -> "archivos"
+                    if (!isSearchActive) {
+                        // Botón de búsqueda
+                        IconButton(onClick = { viewModel.activateSearch() }) {
+                            Icon(
+                                imageVector = Icons.Default.Search,
+                                contentDescription = stringResource(R.string.action_search)
+                            )
                         }
-                        viewModel.showFoldersWithExtensions(extensions, mediaTypeName)
-                    }) {
-                        Icon(Icons.Default.Refresh, contentDescription = "Refrescar")
+                        
+                        // Cambiar vista
+                        IconButton(onClick = { viewModel.toggleViewType() }) {
+                            Icon(
+                                imageVector = if (viewType == ViewType.LIST) Icons.Default.GridView
+                                              else Icons.Default.ViewList,
+                                contentDescription = stringResource(R.string.action_toggle_view)
+                            )
+                        }
+
+                        // Refrescar
+                        IconButton(onClick = {
+                            val mediaTypeName = when {
+                                extensions == StorageUtils.Extensions.IMAGES -> "imágenes"
+                                extensions == StorageUtils.Extensions.VIDEOS -> "videos"
+                                extensions == StorageUtils.Extensions.DOCUMENTS -> "documentos"
+                                else -> "archivos"
+                            }
+                            viewModel.showFoldersWithExtensions(extensions, mediaTypeName)
+                        }) {
+                            Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.action_refresh))
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface
-                ),
-                windowInsets = TopAppBarDefaults.windowInsets
+                )
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }
@@ -219,6 +264,7 @@ private fun MediaFileListContent(
                         item = item,
                         isSelected = false,
                         isSelectionMode = false,
+                        showFolderThumbnails = true,
                         onClick = { onItemClick(item) },
                         onLongClick = { /* No hacer nada */ }
                     )
@@ -227,17 +273,18 @@ private fun MediaFileListContent(
         }
         ViewType.GRID -> {
             LazyVerticalGrid(
-                columns = GridCells.Adaptive(minSize = 100.dp),
+                columns = GridCells.Adaptive(minSize = 90.dp),
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(16.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                contentPadding = PaddingValues(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 items(items, key = { it.path }) { item ->
                     FileGridItem(
                         item = item,
                         isSelected = false,
                         isSelectionMode = false,
+                        showFolderThumbnails = true,
                         onClick = { onItemClick(item) },
                         onLongClick = { /* No hacer nada */ }
                     )
