@@ -64,14 +64,12 @@ import dall.app.omniflow.core.viewmodel.SortBy
 import dall.app.omniflow.core.viewmodel.ViewType
 import kotlinx.coroutines.launch
 
-/**
- * Pantalla de Ajustes de la aplicación.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     fileViewModel: LocalFileViewModel,
     snackbarHostState: SnackbarHostState,
+    initialLanguage: String,
     onThemeChanged: (String) -> Unit,
     onDynamicColorChanged: (Boolean) -> Unit,
     onLanguageChanged: (String) -> Unit = {},
@@ -84,9 +82,8 @@ fun SettingsScreen(
     val sortBy by fileViewModel.sortBy.collectAsState()
     val showHiddenFiles by fileViewModel.showHiddenFiles.collectAsState()
     
-    // Obtener tema actual guardado
     val appPreferences = remember { AppPreferences(context) }
-    var selectedTheme by remember { 
+    var selectedTheme by remember {
         mutableStateOf(
             when(appPreferences.getTheme()) {
                 AppPreferences.THEME_LIGHT -> context.getString(R.string.settings_theme_light)
@@ -96,13 +93,12 @@ fun SettingsScreen(
         )
     }
     
-    // Estado de colores dinámicos
     var useDynamicColor by remember { mutableStateOf(appPreferences.getDynamicColor()) }
     
-    // Estado de idioma
-    var selectedLanguage by remember {
+    // El idioma se inicializa desde el parámetro, no desde las preferencias.
+    var selectedLanguage by remember(initialLanguage) {
         mutableStateOf(
-            when(appPreferences.getLanguage()) {
+            when(initialLanguage) {
                 AppPreferences.LANGUAGE_ENGLISH -> context.getString(R.string.settings_language_english)
                 AppPreferences.LANGUAGE_SPANISH -> context.getString(R.string.settings_language_spanish)
                 AppPreferences.LANGUAGE_KOREAN -> context.getString(R.string.settings_language_korean)
@@ -148,7 +144,6 @@ fun SettingsScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Sección: VISUALIZACIÓN
             SectionCard(title = stringResource(R.string.settings_visualization)) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     SettingItemWithSwitch(
@@ -180,7 +175,6 @@ fun SettingsScreen(
                 }
             }
             
-            // Sección: APARIENCIA
             SectionCard(title = stringResource(R.string.settings_appearance)) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     SettingItemClickable(
@@ -220,7 +214,6 @@ fun SettingsScreen(
                 }
             }
             
-            // Sección: ALMACENAMIENTO
             SectionCard(title = stringResource(R.string.settings_storage)) {
                 Column {
                     SettingItemClickable(
@@ -243,7 +236,6 @@ fun SettingsScreen(
                 }
             }
             
-            // Sección: ACERCA DE
             OutlinedCard(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp)
@@ -279,21 +271,18 @@ fun SettingsScreen(
         }
     }
     
-    // Diálogo de Tema
     if (showThemeDialog) {
         ThemeDialog(
             selectedTheme = selectedTheme,
             onThemeSelected = { theme ->
                 selectedTheme = theme
                 
-                // Convertir nombre legible a constante
                 val themeValue = when(theme) {
                     context.getString(R.string.settings_theme_light) -> AppPreferences.THEME_LIGHT
                     context.getString(R.string.settings_theme_dark) -> AppPreferences.THEME_DARK
                     else -> AppPreferences.THEME_SYSTEM
                 }
                 
-                // Aplicar tema inmediatamente
                 onThemeChanged(themeValue)
                 showThemeDialog = false
                 
@@ -305,15 +294,13 @@ fun SettingsScreen(
         )
     }
     
-    // Diálogo de Idioma
     if (showLanguageDialog) {
         LanguageDialog(
             selectedLanguage = selectedLanguage,
             onLanguageSelected = { language ->
                 selectedLanguage = language
-                showLanguageDialog = false // Cierra el dialogo
+                showLanguageDialog = false
 
-                // Convertir nombre legible a código de idioma
                 val languageCode = when(language) {
                     context.getString(R.string.settings_language_english) -> AppPreferences.LANGUAGE_ENGLISH
                     context.getString(R.string.settings_language_spanish) -> AppPreferences.LANGUAGE_SPANISH
@@ -321,7 +308,6 @@ fun SettingsScreen(
                     else -> AppPreferences.LANGUAGE_SYSTEM
                 }
 
-                // Aplicar idioma inmediatamente
                 onLanguageChanged(languageCode)
 
                 scope.launch {
@@ -332,7 +318,6 @@ fun SettingsScreen(
         )
     }
     
-    // Diálogo de Ordenamiento
     if (showSortDialog) {
         SortDialog(
             currentSort = sortBy,
@@ -344,7 +329,6 @@ fun SettingsScreen(
         )
     }
     
-    // Diálogo Acerca de
     if (showAboutDialog) {
         AboutDialog(
             onDismiss = { showAboutDialog = false }

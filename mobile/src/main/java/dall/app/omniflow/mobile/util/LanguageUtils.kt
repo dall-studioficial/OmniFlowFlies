@@ -6,25 +6,27 @@ import dall.app.omniflow.core.preferences.AppPreferences
 import java.util.Locale
 
 /**
- * Crea un nuevo contexto con la configuración de idioma actualizada según las preferencias.
- * Este método es la forma correcta de aplicar un idioma en cualquier Activity, ya que
- * se usa en `attachBaseContext` antes de que la UI se infle.
+ * [OBSOLETO] Este fichero ha quedado obsoleto y su contenido se ha comentado para evitar errores de compilación.
+ * La gestión de idioma ahora se centraliza en MobileActivity usando AppCompatDelegate para evitar conflictos.
  */
 fun Context.createUpdatedContext(): Context {
-    // Obtenemos el código de idioma guardado en las preferencias.
+    // NO USAR: Esta lógica está deprecada.
+    // La gestión del idioma se realiza ahora a través de AppCompatDelegate para asegurar
+    // la sincronización con los ajustes del sistema operativo ("Más info").
+    // Dejar este código resultaría en un conflicto de "dos mandos a distancia" para el idioma.
+    /*
     val languageCode = AppPreferences(this).getLanguage()
 
-    // Si el idioma es el del sistema o no hay nada guardado, devolvemos el contexto original sin tocarlo.
     if (languageCode.isBlank() || languageCode == AppPreferences.LANGUAGE_SYSTEM) {
         return this
     }
 
-    // Creamos un Locale con el código de idioma (ej: "es", "en", "ko").
     val locale = Locale(languageCode)
     Locale.setDefault(locale)
 
-    // Creamos una nueva configuración con el Locale y la aplicamos al contexto que devolveremos.
     val configuration = Configuration(this.resources.configuration)
     configuration.setLocale(locale)
     return this.createConfigurationContext(configuration)
+    */
+    return this // Devuelve el contexto original sin modificarlo.
 }

@@ -75,20 +75,12 @@ import dall.app.omniflow.mobile.ui.screens.SettingsScreen
 import dall.app.omniflow.mobile.ui.utils.isTablet
 import kotlinx.coroutines.launch
 
-/**
- * Pantalla principal para dispositivos MÓVILES.
- * Usa un Navigation Drawer para navegar entre secciones.
- * 
- * PATRÓN MVVM:
- * - View: Esta pantalla y las screens (FileExplorerScreen, ServerScreen, etc.)
- * - ViewModel: ServerViewModel, LocalFileViewModel
- * - Model: FileItem, ServerState, etc.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MobileMainScreen(
     serverViewModel: ServerViewModel,
     fileViewModel: LocalFileViewModel,
+    initialLanguage: String, // Parámetro añadido
     onThemeChanged: (String) -> Unit = {},
     onDynamicColorChanged: (Boolean) -> Unit = {},
     onLanguageChanged: (String) -> Unit = {}
@@ -99,31 +91,24 @@ fun MobileMainScreen(
     val clipboardManager = LocalClipboardManager.current
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     
-    // Sección seleccionada (por defecto HOME)
     var selectedSection by rememberSaveable { mutableStateOf(DrawerSection.HOME) }
     
-    // Detectar si es tablet
     val isTabletDevice = isTablet()
 
-    // Manejar el botón Atrás: si no estás en HOME, vuelve a HOME
     BackHandler(enabled = selectedSection != DrawerSection.HOME) {
         selectedSection = DrawerSection.HOME
     }
 
     if (isTabletDevice) {
-        // Layout para tablets: Drawer permanente fijo a la izquierda
         PermanentNavigationDrawer(
             drawerContent = {
                 PermanentDrawerSheet(
                     modifier = Modifier.width(280.dp),
                     drawerContainerColor = MaterialTheme.colorScheme.surface
                 ) {
-                    DrawerContent(
-                        selectedSection = selectedSection,
-                        onSectionSelected = { section ->
-                            selectedSection = section
-                        }
-                    )
+                    DrawerContent(selectedSection = selectedSection) { section ->
+                        selectedSection = section
+                    }
                 }
             }
         ) {
@@ -133,154 +118,102 @@ fun MobileMainScreen(
                 fileViewModel = fileViewModel,
                 snackbarHostState = snackbarHostState,
                 clipboardManager = clipboardManager,
+                initialLanguage = initialLanguage, // Se pasa el idioma
                 onThemeChanged = onThemeChanged,
                 onDynamicColorChanged = onDynamicColorChanged,
                 onLanguageChanged = onLanguageChanged,
-                onSectionChanged = { section ->
-                    selectedSection = section
-                },
+                onSectionChanged = { selectedSection = it },
                 scope = scope
             )
         }
     } else {
-        // Layout para móviles: Drawer modal deslizable
         ModalNavigationDrawer(
             drawerState = drawerState,
             drawerContent = {
                 ModalDrawerSheet {
-                    DrawerContent(
-                        selectedSection = selectedSection,
-                        onSectionSelected = { section ->
-                            selectedSection = section
-                            scope.launch {
-                                drawerState.close()
-                            }
-                        }
-                    )
+                    DrawerContent(selectedSection = selectedSection) { section ->
+                        selectedSection = section
+                        scope.launch { drawerState.close() }
+                    }
                 }
             }
         ) {
-                    Box(modifier = Modifier.fillMaxSize()) {
-            when (selectedSection) {
-                DrawerSection.HOME -> {
-                    HomeScreen(
-                        fileViewModel = fileViewModel,
-                        serverViewModel = serverViewModel,
-                        snackbarHostState = snackbarHostState,
-                        onNavigateToImages = {
-                            selectedSection = DrawerSection.IMAGENES
-                            scope.launch { drawerState.close() }
-                        },
-                        onNavigateToVideos = {
-                            selectedSection = DrawerSection.VIDEOS
-                            scope.launch { drawerState.close() }
-                        },
-                        onNavigateToDocuments = {
-                            selectedSection = DrawerSection.DOCUMENTOS
-                            scope.launch { drawerState.close() }
-                        },
-                        onNavigateToServer = {
-                            selectedSection = DrawerSection.SERVIDOR
-                            scope.launch { drawerState.close() }
-                        },
-                        onNavigateToStorage = {
-                            selectedSection = DrawerSection.ALMACENAMIENTO
-                            scope.launch { drawerState.close() }
-                        },
-                        onNavigateToSettings = {
-                            selectedSection = DrawerSection.AJUSTES
-                        },
-                        onOpenDrawer = {
-                            scope.launch { drawerState.open() }
-                        }
-                    )
-                }
-                DrawerSection.ALMACENAMIENTO -> {
-                    FileExplorerScreen(
-                        viewModel = fileViewModel,
-                        snackbarHostState = snackbarHostState,
-                        onOpenDrawer = {
-                            scope.launch {
-                                drawerState.open()
+            Box(modifier = Modifier.fillMaxSize()) {
+                when (selectedSection) {
+                    DrawerSection.HOME -> {
+                        HomeScreen(
+                            fileViewModel = fileViewModel,
+                            serverViewModel = serverViewModel,
+                            snackbarHostState = snackbarHostState,
+                            onNavigateToImages = { selectedSection = DrawerSection.IMAGENES },
+                            onNavigateToVideos = { selectedSection = DrawerSection.VIDEOS },
+                            onNavigateToDocuments = { selectedSection = DrawerSection.DOCUMENTOS },
+                            onNavigateToServer = { selectedSection = DrawerSection.SERVIDOR },
+                            onNavigateToStorage = { selectedSection = DrawerSection.ALMACENAMIENTO },
+                            onNavigateToSettings = { selectedSection = DrawerSection.AJUSTES },
+                            onOpenDrawer = { scope.launch { drawerState.open() } }
+                        )
+                    }
+                    DrawerSection.ALMACENAMIENTO -> {
+                        FileExplorerScreen(
+                            viewModel = fileViewModel,
+                            snackbarHostState = snackbarHostState,
+                            onOpenDrawer = { scope.launch { drawerState.open() } }
+                        )
+                    }
+                    DrawerSection.IMAGENES -> {
+                        MediaLibraryScreen(
+                            viewModel = fileViewModel,
+                            title = stringResource(R.string.nav_images),
+                            extensions = StorageUtils.Extensions.IMAGES,
+                            snackbarHostState = snackbarHostState,
+                            onOpenDrawer = { scope.launch { drawerState.open() } }
+                        )
+                    }
+                    DrawerSection.VIDEOS -> {
+                        MediaLibraryScreen(
+                            viewModel = fileViewModel,
+                            title = stringResource(R.string.nav_videos),
+                            extensions = StorageUtils.Extensions.VIDEOS,
+                            snackbarHostState = snackbarHostState,
+                            onOpenDrawer = { scope.launch { drawerState.open() } }
+                        )
+                    }
+                    DrawerSection.DOCUMENTOS -> {
+                        DocumentsLibraryScreen(
+                            viewModel = fileViewModel,
+                            snackbarHostState = snackbarHostState,
+                            onOpenDrawer = { scope.launch { drawerState.open() } }
+                        )
+                    }
+                    DrawerSection.SERVIDOR -> {
+                        ServerScreen(
+                            viewModel = serverViewModel,
+                            snackbarHostState = snackbarHostState,
+                            onOpenDrawer = { scope.launch { drawerState.open() } },
+                            onCopyUrl = { url ->
+                                clipboardManager.setText(AnnotatedString(url))
+                                scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.message_url_copied)) }
                             }
-                        }
-                    )
-                }
-                DrawerSection.IMAGENES -> {
-                    MediaLibraryScreen(
-                        viewModel = fileViewModel,
-                        title = stringResource(R.string.nav_images),
-                        extensions = StorageUtils.Extensions.IMAGES,
-                        snackbarHostState = snackbarHostState,
-                        onOpenDrawer = {
-                            scope.launch {
-                                drawerState.open()
-                            }
-                        }
-                    )
-                }
-                DrawerSection.VIDEOS -> {
-                    MediaLibraryScreen(
-                        viewModel = fileViewModel,
-                        title = stringResource(R.string.nav_videos),
-                        extensions = StorageUtils.Extensions.VIDEOS,
-                        snackbarHostState = snackbarHostState,
-                        onOpenDrawer = {
-                            scope.launch {
-                                drawerState.open()
-                            }
-                        }
-                    )
-                }
-                DrawerSection.DOCUMENTOS -> {
-                    DocumentsLibraryScreen(
-                        viewModel = fileViewModel,
-                        snackbarHostState = snackbarHostState,
-                        onOpenDrawer = {
-                            scope.launch {
-                                drawerState.open()
-                            }
-                        }
-                    )
-                }
-                DrawerSection.SERVIDOR -> {
-                    ServerScreen(
-                        viewModel = serverViewModel,
-                        snackbarHostState = snackbarHostState,
-                        onOpenDrawer = {
-                            scope.launch {
-                                drawerState.open()
-                            }
-                        },
-                        onCopyUrl = { url ->
-                            clipboardManager.setText(AnnotatedString(url))
-                            scope.launch {
-                                snackbarHostState.showSnackbar(context.getString(R.string.message_url_copied))
-                            }
-                        }
-                    )
-                }
-                DrawerSection.AJUSTES -> {
-                    SettingsScreen(
-                        fileViewModel = fileViewModel,
-                        snackbarHostState = snackbarHostState,
-                        onThemeChanged = onThemeChanged,
-                        onDynamicColorChanged = onDynamicColorChanged,
-                        onLanguageChanged = onLanguageChanged,
-                        onNavigateBack = {
-                            selectedSection = DrawerSection.HOME
-                        }
-                    )
+                        )
+                    }
+                    DrawerSection.AJUSTES -> {
+                        SettingsScreen(
+                            fileViewModel = fileViewModel,
+                            snackbarHostState = snackbarHostState,
+                            initialLanguage = initialLanguage, // Se pasa el idioma
+                            onThemeChanged = onThemeChanged,
+                            onDynamicColorChanged = onDynamicColorChanged,
+                            onLanguageChanged = onLanguageChanged,
+                            onNavigateBack = { selectedSection = DrawerSection.HOME }
+                        )
+                    }
                 }
             }
-        }
         }
     }
 }
 
-/**
- * Contenido para tablets (sin necesidad de botón de menú).
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TabletContent(
@@ -289,6 +222,7 @@ private fun TabletContent(
     fileViewModel: LocalFileViewModel,
     snackbarHostState: SnackbarHostState,
     clipboardManager: ClipboardManager,
+    initialLanguage: String,
     onThemeChanged: (String) -> Unit,
     onDynamicColorChanged: (Boolean) -> Unit,
     onLanguageChanged: (String) -> Unit,
@@ -300,9 +234,7 @@ private fun TabletContent(
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { paddingValues ->
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
+            modifier = Modifier.fillMaxSize().padding(paddingValues)
         ) {
             when (selectedSection) {
                 DrawerSection.HOME -> {
@@ -310,24 +242,12 @@ private fun TabletContent(
                         fileViewModel = fileViewModel,
                         serverViewModel = serverViewModel,
                         snackbarHostState = snackbarHostState,
-                        onNavigateToImages = {
-                            onSectionChanged(DrawerSection.IMAGENES)
-                        },
-                        onNavigateToVideos = {
-                            onSectionChanged(DrawerSection.VIDEOS)
-                        },
-                        onNavigateToDocuments = {
-                            onSectionChanged(DrawerSection.DOCUMENTOS)
-                        },
-                        onNavigateToServer = {
-                            onSectionChanged(DrawerSection.SERVIDOR)
-                        },
-                        onNavigateToStorage = {
-                            onSectionChanged(DrawerSection.ALMACENAMIENTO)
-                        },
-                        onNavigateToSettings = {
-                            onSectionChanged(DrawerSection.AJUSTES)
-                        },
+                        onNavigateToImages = { onSectionChanged(DrawerSection.IMAGENES) },
+                        onNavigateToVideos = { onSectionChanged(DrawerSection.VIDEOS) },
+                        onNavigateToDocuments = { onSectionChanged(DrawerSection.DOCUMENTOS) },
+                        onNavigateToServer = { onSectionChanged(DrawerSection.SERVIDOR) },
+                        onNavigateToStorage = { onSectionChanged(DrawerSection.ALMACENAMIENTO) },
+                        onNavigateToSettings = { onSectionChanged(DrawerSection.AJUSTES) },
                         onOpenDrawer = { /* No drawer button in tablet */ }
                     )
                 }
@@ -370,9 +290,7 @@ private fun TabletContent(
                         onOpenDrawer = { /* No drawer button in tablet */ },
                         onCopyUrl = { url ->
                             clipboardManager.setText(AnnotatedString(url))
-                            scope.launch {
-                                snackbarHostState.showSnackbar(context.getString(R.string.message_url_copied))
-                            }
+                            scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.message_url_copied)) }
                         }
                     )
                 }
@@ -380,10 +298,11 @@ private fun TabletContent(
                     SettingsScreen(
                         fileViewModel = fileViewModel,
                         snackbarHostState = snackbarHostState,
+                        initialLanguage = initialLanguage, // Se pasa el idioma
                         onThemeChanged = onThemeChanged,
                         onDynamicColorChanged = onDynamicColorChanged,
                         onLanguageChanged = onLanguageChanged,
-                        onNavigateBack = { /* Not used in tablet */ }
+                        onNavigateBack = { onSectionChanged(DrawerSection.HOME) }
                     )
                 }
             }
@@ -399,7 +318,6 @@ private fun DrawerContent(
     selectedSection: DrawerSection,
     onSectionSelected: (DrawerSection) -> Unit
 ) {
-    // Estados de expansión (inicialmente todas expandidas)
     var almacenamientoExpanded by remember { mutableStateOf(true) }
     var bibliotecasExpanded by remember { mutableStateOf(true) }
     var toolsExpanded by remember { mutableStateOf(true) }
@@ -410,7 +328,6 @@ private fun DrawerContent(
             .verticalScroll(rememberScrollState())
             .padding(vertical = 16.dp)
     ) {
-        // Encabezado
         Text(
             text = stringResource(R.string.app_name),
             style = MaterialTheme.typography.headlineSmall,
@@ -418,7 +335,6 @@ private fun DrawerContent(
             modifier = Modifier.padding(horizontal = 28.dp, vertical = 16.dp)
         )
         
-        // Categoría: ALMACENAMIENTO
         DrawerCategoryHeader(
             title = stringResource(R.string.category_storage),
             expanded = almacenamientoExpanded,
@@ -446,7 +362,6 @@ private fun DrawerContent(
             }
         }
         
-        // Categoría: BIBLIOTECAS
         DrawerCategoryHeader(
             title = stringResource(R.string.category_libraries),
             expanded = bibliotecasExpanded,
@@ -482,7 +397,6 @@ private fun DrawerContent(
             }
         }
         
-        // Categoría: TOOLS
         DrawerCategoryHeader(
             title = stringResource(R.string.category_tools),
             expanded = toolsExpanded,
@@ -512,9 +426,6 @@ private fun DrawerContent(
     }
 }
 
-/**
- * Header de categoría expandible en el drawer.
- */
 @Composable
 private fun DrawerCategoryHeader(
     title: String,
@@ -543,9 +454,6 @@ private fun DrawerCategoryHeader(
     }
 }
 
-/**
- * Item individual del drawer.
- */
 @Composable
 private fun DrawerMenuItem(
     icon: ImageVector,
@@ -554,15 +462,8 @@ private fun DrawerMenuItem(
     onClick: () -> Unit
 ) {
     NavigationDrawerItem(
-        icon = {
-            Icon(
-                imageVector = icon,
-                contentDescription = label
-            )
-        },
-        label = {
-            Text(text = label)
-        },
+        icon = { Icon(imageVector = icon, contentDescription = label) },
+        label = { Text(text = label) },
         selected = selected,
         onClick = onClick,
         modifier = Modifier.padding(horizontal = 12.dp),
@@ -574,9 +475,6 @@ private fun DrawerMenuItem(
     )
 }
 
-/**
- * Pantalla placeholder para secciones no implementadas.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PlaceholderScreen(title: String, onOpenDrawer: () -> Unit) {
@@ -584,18 +482,10 @@ private fun PlaceholderScreen(title: String, onOpenDrawer: () -> Unit) {
         contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0.dp),
         topBar = {
             TopAppBar(
-                title = {
-                    Text(
-                        text = title,
-                        fontWeight = FontWeight.Medium
-                    )
-                },
+                title = { Text(text = title, fontWeight = FontWeight.Medium) },
                 navigationIcon = {
                     IconButton(onClick = onOpenDrawer) {
-                        Icon(
-                            imageVector = Icons.Default.Menu,
-                            contentDescription = stringResource(R.string.action_open_menu)
-                        )
+                        Icon(imageVector = Icons.Default.Menu, contentDescription = stringResource(R.string.action_open_menu))
                     }
                 },
                 colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
@@ -606,19 +496,14 @@ private fun PlaceholderScreen(title: String, onOpenDrawer: () -> Unit) {
         }
     ) { paddingValues ->
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues),
+            modifier = Modifier.fillMaxSize().padding(paddingValues),
             contentAlignment = androidx.compose.ui.Alignment.Center
         ) {
             Column(
                 horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
                 modifier = Modifier.padding(32.dp)
             ) {
-                Text(
-                    text = "🚧",
-                    style = MaterialTheme.typography.displayLarge
-                )
+                Text(text = "🚧", style = MaterialTheme.typography.displayLarge)
                 androidx.compose.foundation.layout.Spacer(modifier = Modifier.padding(8.dp))
                 Text(
                     text = stringResource(R.string.placeholder_in_development, title),
@@ -636,9 +521,6 @@ private fun PlaceholderScreen(title: String, onOpenDrawer: () -> Unit) {
     }
 }
 
-/**
- * Secciones del Navigation Drawer.
- */
 private enum class DrawerSection {
     HOME,
     ALMACENAMIENTO,

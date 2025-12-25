@@ -64,6 +64,8 @@ dependencies {
     // ===== CORE ANDROID =====
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
+    // DEPENDENCIA MATERIAL AÑADIDA CORRECTAMENTE PARA LOS TEMAS
+    implementation("com.google.android.material:material:1.12.0")
 
     // ===== LIFECYCLE COMPLETO =====
     implementation(libs.bundles.lifecycle.full)
