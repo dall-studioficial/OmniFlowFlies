@@ -1,4 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">OmniFlow Files</string>
+    
+    <!-- Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_images">Images</string>
+    <string name="nav_videos">Videos</string>
+    <string name="nav_documents">Documents</string>
+    <string name="nav_server">Server</string>
+    <string name="nav_settings">Settings</string>
+    
+    <!-- Categories -->
+    <string name="category_libraries">LIBRARIES</string>
+    
+    <!-- Storage info -->
+    <string name="storage_free">%s free</string>
+    <string name="storage_total">Total: %s</string>
 </resources>
