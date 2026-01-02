@@ -44,10 +44,13 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.tv.material3.ExperimentalTvMaterial3Api
 import dall.app.omniflow.core.utils.StorageUtils
+import dall.app.omniflow.tv.R
 
 /**
  * Pantalla Home para TV con accesos rápidos y información de almacenamiento.
@@ -76,7 +79,7 @@ fun TvHomeScreen(
     ) {
         // Título
         Text(
-            text = "Home",
+            text = stringResource(R.string.nav_home),
             fontSize = 28.sp,
             fontWeight = FontWeight.Bold,
             color = Color.White,
@@ -113,7 +116,7 @@ fun TvHomeScreen(
         
         // Sección LIBRARIES
         Text(
-            text = "LIBRARIES",
+            text = stringResource(R.string.category_libraries),
             fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold,
             color = Color.White.copy(alpha = 0.6f),
@@ -127,19 +130,19 @@ fun TvHomeScreen(
         ) {
             TvQuickAccessButton(
                 icon = Icons.Default.Image,
-                label = "Images",
+                label = stringResource(R.string.nav_images),
                 onClick = onNavigateToImages,
                 modifier = Modifier.weight(1f)
             )
             TvQuickAccessButton(
                 icon = Icons.Default.VideoLibrary,
-                label = "Videos",
+                label = stringResource(R.string.nav_videos),
                 onClick = onNavigateToVideos,
                 modifier = Modifier.weight(1f)
             )
             TvQuickAccessButton(
                 icon = Icons.Default.Description,
-                label = "Documents",
+                label = stringResource(R.string.nav_documents),
                 onClick = onNavigateToDocuments,
                 modifier = Modifier.weight(1f)
             )
@@ -154,7 +157,7 @@ fun TvHomeScreen(
         ) {
             TvQuickAccessButton(
                 icon = Icons.Default.Cloud,
-                label = "Server",
+                label = stringResource(R.string.nav_server),
                 onClick = onNavigateToServer,
                 modifier = Modifier.weight(1f)
             )
@@ -215,12 +218,12 @@ private fun TvStorageInfoCard(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "$free free",
+                    text = stringResource(R.string.storage_free, free),
                     fontSize = 14.sp,
                     color = Color.White.copy(alpha = 0.7f)
                 )
                 Text(
-                    text = "Total: $total",
+                    text = stringResource(R.string.storage_total, total),
                     fontSize = 14.sp,
                     color = Color.White.copy(alpha = 0.7f)
                 )

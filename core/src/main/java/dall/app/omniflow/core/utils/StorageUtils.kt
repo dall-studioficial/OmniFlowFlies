@@ -5,6 +5,8 @@ import android.content.Context
 import android.os.Environment
 import android.os.StatFs
 import java.text.DecimalFormat
+import kotlin.math.log10
+import kotlin.math.pow
 
 /**
  * Información de almacenamiento o memoria.
@@ -133,8 +135,8 @@ object StorageUtils {
         if (bytes <= 0) return "0 B"
         
         val units = arrayOf("B", "KB", "MB", "GB", "TB")
-        val digitGroups = (Math.log10(bytes.toDouble()) / Math.log10(1024.0)).toInt()
-        val value = bytes / Math.pow(1024.0, digitGroups.toDouble())
+        val digitGroups = (log10(bytes.toDouble()) / log10(1024.0)).toInt()
+        val value = bytes / 1024.0.pow(digitGroups.toDouble())
         
         val df = DecimalFormat("#.##")
         return "${df.format(value)} ${units[digitGroups]}"
