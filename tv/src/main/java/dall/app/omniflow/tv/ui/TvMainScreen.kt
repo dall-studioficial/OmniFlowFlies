@@ -45,11 +45,12 @@ import dall.app.omniflow.core.model.ServerState
 import dall.app.omniflow.core.viewmodel.LocalFileViewModel
 import dall.app.omniflow.core.viewmodel.ServerViewModel
 import dall.app.omniflow.tv.ui.screens.TvFileExplorerScreen
+import dall.app.omniflow.tv.ui.screens.TvHomeScreen
 import dall.app.omniflow.tv.ui.screens.TvServerScreen
 
 /**
  * Pantalla principal para ANDROID TV.
- * Navegación con tabs entre Explorador y Servidor.
+ * Navegación con tabs entre Home, Explorador y Servidor.
  * Los tabs solo cambian con OK/Enter, no con el foco.
  */
 @Composable
@@ -104,16 +105,22 @@ fun TvMainScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 TvTab(
-                    text = "📁 Explorador",
+                    text = "🏠 Home",
                     isSelected = selectedTab == 0,
                     showIndicator = false,
                     onClick = { selectedTab = 0 }
                 )
                 TvTab(
-                    text = "📡 Servidor",
+                    text = "📁 Explorador",
                     isSelected = selectedTab == 1,
-                    showIndicator = isServerRunning,
+                    showIndicator = false,
                     onClick = { selectedTab = 1 }
+                )
+                TvTab(
+                    text = "📡 Servidor",
+                    isSelected = selectedTab == 2,
+                    showIndicator = isServerRunning,
+                    onClick = { selectedTab = 2 }
                 )
             }
         }
@@ -126,8 +133,14 @@ fun TvMainScreen(
             label = "tabContent"
         ) { tab ->
             when (tab) {
-                0 -> TvFileExplorerScreen(viewModel = fileViewModel)
-                1 -> TvServerScreen(viewModel = serverViewModel)
+                0 -> TvHomeScreen(
+                    onNavigateToImages = { /* TODO: Navegar a imágenes */ },
+                    onNavigateToVideos = { /* TODO: Navegar a videos */ },
+                    onNavigateToDocuments = { /* TODO: Navegar a documentos */ },
+                    onNavigateToServer = { selectedTab = 2 }
+                )
+                1 -> TvFileExplorerScreen(viewModel = fileViewModel)
+                2 -> TvServerScreen(viewModel = serverViewModel)
             }
         }
     }
