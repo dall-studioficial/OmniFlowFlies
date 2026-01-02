@@ -151,6 +151,8 @@ fun TvHomeScreen(
         Spacer(modifier = Modifier.height(16.dp))
         
         // Segunda fila de accesos rápidos
+        // Los Spacers con weight mantienen la proporción del diseño tablet
+        // donde los botones tienen el mismo ancho en ambas filas
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(16.dp)
@@ -161,7 +163,7 @@ fun TvHomeScreen(
                 onClick = onNavigateToServer,
                 modifier = Modifier.weight(1f)
             )
-            // Spacers para mantener el diseño equilibrado
+            // Spacers para mantener el diseño equilibrado (3 columnas como en fila 1)
             Spacer(modifier = Modifier.weight(1f))
             Spacer(modifier = Modifier.weight(1f))
         }

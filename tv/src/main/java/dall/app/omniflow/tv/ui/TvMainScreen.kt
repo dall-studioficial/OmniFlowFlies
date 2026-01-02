@@ -134,9 +134,11 @@ fun TvMainScreen(
         ) { tab ->
             when (tab) {
                 0 -> TvHomeScreen(
-                    onNavigateToImages = { /* TODO: Navegar a imágenes */ },
-                    onNavigateToVideos = { /* TODO: Navegar a videos */ },
-                    onNavigateToDocuments = { /* TODO: Navegar a documentos */ },
+                    // TODO: Implementar navegación a bibliotecas específicas en futuras versiones
+                    // Por ahora, estas pantallas no existen en el módulo TV
+                    onNavigateToImages = { /* Pendiente: crear TvImagesScreen */ },
+                    onNavigateToVideos = { /* Pendiente: crear TvVideosScreen */ },
+                    onNavigateToDocuments = { /* Pendiente: crear TvDocumentsScreen */ },
                     onNavigateToServer = { selectedTab = 2 }
                 )
                 1 -> TvFileExplorerScreen(viewModel = fileViewModel)

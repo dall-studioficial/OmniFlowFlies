@@ -53,6 +53,10 @@ object StorageUtils {
     
     /**
      * Obtiene información del almacenamiento externo (si existe).
+     * 
+     * Nota: Environment.getExternalStorageDirectory() está deprecated desde API 29,
+     * pero se mantiene para compatibilidad con el resto de la app. En futuras versiones
+     * se debe migrar a Context.getExternalFilesDir() o MediaStore API.
      */
     fun getExternalStorageInfo(): StorageInfo {
         return try {
