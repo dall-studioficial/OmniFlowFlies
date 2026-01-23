@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -19,11 +19,20 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.VideoLibrary
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -38,15 +47,22 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dall.app.omniflow.core.model.ServerState
+import dall.app.omniflow.core.utils.StorageUtils
 import dall.app.omniflow.core.viewmodel.LocalFileViewModel
 import dall.app.omniflow.core.viewmodel.ServerViewModel
+import dall.app.omniflow.tv.R
+import dall.app.omniflow.tv.ui.screens.TvAboutScreen
 import dall.app.omniflow.tv.ui.screens.TvFileExplorerScreen
 import dall.app.omniflow.tv.ui.screens.TvHomeScreen
+import dall.app.omniflow.tv.ui.screens.TvMediaLibraryScreen
 import dall.app.omniflow.tv.ui.screens.TvServerScreen
+
+private enum class TvSection { HOME, EXPLORER, IMAGES, VIDEOS, DOCUMENTS, SERVER, ABOUT }
 
 /**
  * Pantalla principal para ANDROID TV.
@@ -61,165 +77,175 @@ fun TvMainScreen(
     val serverState by serverViewModel.serverState.collectAsState()
     val isServerRunning = serverState is ServerState.Running
 
-    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    var selectedSection by rememberSaveable { mutableStateOf(TvSection.HOME) }
 
-    Column(
+    Row(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF1A1A2E))
+            .background(Color(0xFF0F0F1A))
     ) {
-        // Header con título y tabs
-        Row(
+        NavigationPanel(
+            selected = selectedSection,
+            isServerRunning = isServerRunning,
+            onSelect = { selectedSection = it },
+            modifier = Modifier.width(320.dp)
+        )
+
+        Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .background(Color(0xFF0F0F1A))
-                .padding(horizontal = 48.dp, vertical = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+                .fillMaxSize()
+                .background(Color(0xFF1A1A2E))
+                .padding(24.dp)
         ) {
-            // Logo y título
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = "🗂️",
-                    fontSize = 32.sp
-                )
-                Spacer(modifier = Modifier.width(12.dp))
-                Column {
-                    Text(
-                        text = "OmniFlow Files",
-                        fontSize = 22.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF00D9FF)
+            AnimatedContent(
+                targetState = selectedSection,
+                transitionSpec = { fadeIn() togetherWith fadeOut() },
+                label = "tvContent"
+            ) { section ->
+                when (section) {
+                    TvSection.HOME -> TvHomeScreen(
+                        onNavigateToImages = { selectedSection = TvSection.IMAGES },
+                        onNavigateToVideos = { selectedSection = TvSection.VIDEOS },
+                        onNavigateToDocuments = { selectedSection = TvSection.DOCUMENTS },
+                        onNavigateToServer = { selectedSection = TvSection.SERVER }
                     )
-                    Text(
-                        text = "Gestor de Archivos",
-                        fontSize = 12.sp,
-                        color = Color.White.copy(alpha = 0.5f)
+                    TvSection.EXPLORER -> TvFileExplorerScreen(viewModel = fileViewModel)
+                    TvSection.IMAGES -> TvMediaLibraryScreen(
+                        viewModel = fileViewModel,
+                        title = "Imágenes",
+                        extensions = StorageUtils.Extensions.IMAGES
                     )
+                    TvSection.VIDEOS -> TvMediaLibraryScreen(
+                        viewModel = fileViewModel,
+                        title = "Videos",
+                        extensions = StorageUtils.Extensions.VIDEOS
+                    )
+                    TvSection.DOCUMENTS -> TvMediaLibraryScreen(
+                        viewModel = fileViewModel,
+                        title = "Documentos",
+                        extensions = StorageUtils.Extensions.DOCUMENTS
+                    )
+                    TvSection.SERVER -> TvServerScreen(viewModel = serverViewModel)
+                    TvSection.ABOUT -> TvAboutScreen(onBack = { selectedSection = TvSection.HOME })
                 }
             }
-
-            // Tabs de navegación personalizados
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                TvTab(
-                    text = "🏠 Home",
-                    isSelected = selectedTab == 0,
-                    showIndicator = false,
-                    onClick = { selectedTab = 0 }
-                )
-                TvTab(
-                    text = "📁 Explorador",
-                    isSelected = selectedTab == 1,
-                    showIndicator = false,
-                    onClick = { selectedTab = 1 }
-                )
-                TvTab(
-                    text = "📡 Servidor",
-                    isSelected = selectedTab == 2,
-                    showIndicator = isServerRunning,
-                    onClick = { selectedTab = 2 }
-                )
-            }
         }
+    }
 
-        // Contenido según tab seleccionado
-        AnimatedContent(
-            targetState = selectedTab,
-            transitionSpec = { fadeIn() togetherWith fadeOut() },
-            modifier = Modifier.fillMaxSize(),
-            label = "tabContent"
-        ) { tab ->
-            when (tab) {
-                0 -> TvHomeScreen(
-                    // TODO: Implementar navegación a bibliotecas específicas en futuras versiones
-                    // Por ahora, estas pantallas no existen en el módulo TV
-                    onNavigateToImages = { /* Pendiente: crear TvImagesScreen */ },
-                    onNavigateToVideos = { /* Pendiente: crear TvVideosScreen */ },
-                    onNavigateToDocuments = { /* Pendiente: crear TvDocumentsScreen */ },
-                    onNavigateToServer = { selectedTab = 2 }
-                )
-                1 -> TvFileExplorerScreen(viewModel = fileViewModel)
-                2 -> TvServerScreen(viewModel = serverViewModel)
-            }
+    LaunchedEffect(selectedSection) {
+        if (selectedSection == TvSection.EXPLORER) {
+            fileViewModel.loadDirectory("")
+            fileViewModel.deactivateSearch()
         }
     }
 }
 
-/**
- * Tab personalizado para TV.
- * Solo cambia de pantalla al presionar OK/Enter, NO al recibir foco.
- */
 @Composable
-private fun TvTab(
-    text: String,
-    isSelected: Boolean,
-    showIndicator: Boolean,
-    onClick: () -> Unit
+private fun NavigationPanel(
+    selected: TvSection,
+    isServerRunning: Boolean,
+    onSelect: (TvSection) -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    var isFocused by remember { mutableStateOf(false) }
+    val items = listOf(
+        NavItem(TvSection.HOME, label = "Home", icon = Icons.Default.Home),
+        NavItem(TvSection.EXPLORER, label = "Explorador", icon = Icons.Default.Folder),
+        NavItem(TvSection.IMAGES, label = "Imágenes", icon = Icons.Default.Image),
+        NavItem(TvSection.VIDEOS, label = "Videos", icon = Icons.Default.VideoLibrary),
+        NavItem(TvSection.DOCUMENTS, label = "Documentos", icon = Icons.Default.Description),
+        NavItem(TvSection.SERVER, label = "Servidor", icon = Icons.Default.Cloud, showIndicator = isServerRunning),
+        NavItem(TvSection.ABOUT, label = stringResource(R.string.nav_about), icon = Icons.Default.Info)
+    )
 
-    val backgroundColor = when {
-        isSelected -> Color(0xFF00D9FF).copy(alpha = 0.15f)
-        isFocused -> Color.White.copy(alpha = 0.1f)
-        else -> Color.Transparent
-    }
+    Column(
+        modifier = modifier
+            .fillMaxHeight()
+            .background(Color(0xFF12121F))
+            .padding(vertical = 24.dp, horizontal = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text(
+            text = "OmniFlow Files",
+            color = Color(0xFF00D9FF),
+            fontWeight = FontWeight.Bold,
+            fontSize = 22.sp,
+            modifier = Modifier.padding(bottom = 8.dp)
+        )
+        Text(
+            text = "Android TV",
+            color = Color.White.copy(alpha = 0.6f),
+            fontSize = 13.sp,
+            modifier = Modifier.padding(bottom = 20.dp)
+        )
 
-    val borderColor = when {
-        isFocused -> Color.White
-        isSelected -> Color(0xFF00D9FF).copy(alpha = 0.5f)
-        else -> Color.Transparent
-    }
-
-    val textColor = when {
-        isSelected -> Color(0xFF00D9FF)
-        isFocused -> Color.White
-        else -> Color.White.copy(alpha = 0.7f)
-    }
-
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(backgroundColor)
-            .border(
-                width = if (isFocused) 2.dp else 1.dp,
-                color = borderColor,
-                shape = RoundedCornerShape(8.dp)
+        items.forEach { item ->
+            NavItemRow(
+                item = item,
+                selected = item.section == selected,
+                onSelect = { onSelect(item.section) }
             )
-            .onFocusChanged { isFocused = it.isFocused }
+        }
+    }
+}
+
+private data class NavItem(
+    val section: TvSection,
+    val label: String,
+    val icon: androidx.compose.ui.graphics.vector.ImageVector,
+    val showIndicator: Boolean = false
+)
+
+@Composable
+private fun NavItemRow(
+    item: NavItem,
+    selected: Boolean,
+    onSelect: () -> Unit
+) {
+    var focused by remember { mutableStateOf(false) }
+
+    val bg = when {
+        selected -> Color(0xFF00D9FF).copy(alpha = 0.15f)
+        focused -> Color.White.copy(alpha = 0.08f)
+        else -> Color.Transparent
+    }
+    val border = when {
+        focused -> Color.White
+        selected -> Color(0xFF00D9FF).copy(alpha = 0.6f)
+        else -> Color.Transparent
+    }
+    val textColor = when {
+        selected -> Color(0xFF00D9FF)
+        focused -> Color.White
+        else -> Color.White.copy(alpha = 0.75f)
+    }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(bg)
+            .border(width = 1.dp, color = border, shape = RoundedCornerShape(12.dp))
+            .onFocusChanged { focused = it.isFocused }
             .focusable()
-            .onKeyEvent { event ->
-                if (event.type == KeyEventType.KeyUp &&
-                    (event.key == Key.Enter || event.key == Key.DirectionCenter)
-                ) {
-                    onClick()
-                    true
+            .onKeyEvent { evt ->
+                if (evt.type == KeyEventType.KeyUp && (evt.key == Key.Enter || evt.key == Key.DirectionCenter)) {
+                    onSelect(); true
                 } else false
             }
-            .padding(horizontal = 20.dp, vertical = 12.dp),
-        contentAlignment = Alignment.Center
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
-        ) {
-            Text(
-                text = text,
-                fontSize = 16.sp,
-                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                color = textColor
+        Icon(imageVector = item.icon, contentDescription = null, tint = textColor)
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = item.label, color = textColor, fontWeight = FontWeight.SemiBold)
+        }
+        if (item.showIndicator) {
+            Box(
+                modifier = Modifier
+                    .size(10.dp)
+                    .background(Color(0xFF00FF88), CircleShape)
             )
-            // Indicador de servidor activo
-            if (showIndicator) {
-                Spacer(modifier = Modifier.width(8.dp))
-                Box(
-                    modifier = Modifier
-                        .size(8.dp)
-                        .background(Color(0xFF00FF88), CircleShape)
-                )
-            }
         }
     }
 }

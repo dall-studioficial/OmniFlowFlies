@@ -27,6 +27,9 @@ rootProject.name = "OmniFlow"
 // Módulo Core - Lógica de negocio compartida (NO UI)
 include(":core")
 
+// Módulo Core-Server - Servidor HTTP y servicio foreground
+include(":core-server")
+
 // Módulo Mobile - UI para Teléfonos y Tablets (Material 3)
 include(":mobile")
 

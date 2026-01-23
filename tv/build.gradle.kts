@@ -17,7 +17,7 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        // ✅ AGREGA ESTO: Define qué arquitecturas de CPU soportar
+        // ✅ Define qué arquitecturas de CPU soportar
         ndk {
             // "armeabi-v7a": OBLIGATORIO para el 90% de las Android TV (son 32 bits).
             // "arm64-v8a":   Para TVs modernas de gama alta y celulares.
@@ -48,6 +48,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     packaging {
@@ -68,6 +69,7 @@ android {
 dependencies {
     // ===== MÓDULO CORE =====
     implementation(project(":core"))
+    implementation(project(":core-server"))
 
     // ===== CORE ANDROID =====
     implementation(libs.androidx.core.ktx)
@@ -95,4 +97,8 @@ dependencies {
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
+
+    // ===== COIL (IMÁGENES Y GIFS) =====
+    implementation(libs.coil.compose)
+    implementation(libs.coil.gif)
 }

@@ -83,6 +83,10 @@ dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.bundles.compose.wear)
 
+    // ===== COIL PARA IMÁGENES =====
+    implementation(libs.coil.compose)
+    implementation(libs.coil.gif)
+
     // ===== DEBUG (solo en debug) =====
     debugImplementation(libs.androidx.compose.ui.tooling)
 }

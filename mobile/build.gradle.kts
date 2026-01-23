@@ -60,6 +60,7 @@ android {
 dependencies {
     // ===== MÓDULO CORE =====
     implementation(project(":core"))
+    implementation(project(":core-server"))
 
     // ===== CORE ANDROID =====
     implementation(libs.androidx.core.ktx)
@@ -89,4 +90,8 @@ dependencies {
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
+
+    // ===== COIL PARA CARGA DE IMÁGENES =====
+    implementation(libs.coil.compose)
+    implementation(libs.coil.gif)
 }

@@ -1,5 +1,6 @@
 package dall.app.omniflow.automotive.ui.screens
 
+import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -38,6 +39,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -46,9 +50,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.FileProvider
 import dall.app.omniflow.core.model.FileItem
+import dall.app.omniflow.core.model.isImage
 import dall.app.omniflow.core.viewmodel.FileExplorerState
 import dall.app.omniflow.core.viewmodel.LocalFileViewModel
+import dall.app.omniflow.automotive.ui.components.AutoImageViewer
 
 /**
  * Pantalla de explorador de archivos para Android Automotive.
@@ -57,9 +65,12 @@ import dall.app.omniflow.core.viewmodel.LocalFileViewModel
  */
 @Composable
 fun AutomotiveFileExplorerScreen(
-    viewModel: LocalFileViewModel
+    viewModel: LocalFileViewModel,
+    showEmptyBackButton: Boolean = true
 ) {
     val state by viewModel.state.collectAsState()
+    val context = LocalContext.current
+    var imagePreview by remember { mutableStateOf<Pair<FileItem, Uri>?>(null) }
 
     // Manejar botón atrás
     BackHandler(enabled = state is FileExplorerState.Success) {
@@ -99,7 +110,8 @@ fun AutomotiveFileExplorerScreen(
                 is FileExplorerState.Success -> {
                     if (currentState.items.isEmpty()) {
                         AutomotiveEmptyContent(
-                            onGoBack = { viewModel.navigateBack() }
+                            onGoBack = { viewModel.navigateBack() },
+                            showBackButton = showEmptyBackButton
                         )
                     } else {
                         AutomotiveFileList(
@@ -107,6 +119,11 @@ fun AutomotiveFileExplorerScreen(
                             onItemClick = { item ->
                                 if (item.isDirectory) {
                                     viewModel.navigateTo(item)
+                                } else {
+                                    val uri = buildFileUri(context, viewModel, item)
+                                    if (uri != null && item.isImage()) {
+                                        imagePreview = item to uri
+                                    }
                                 }
                             }
                         )
@@ -114,6 +131,14 @@ fun AutomotiveFileExplorerScreen(
                 }
             }
         }
+    }
+
+    imagePreview?.let { (fileItem, uri) ->
+        AutoImageViewer(
+            imageUri = uri,
+            fileName = fileItem.name,
+            onClose = { imagePreview = null }
+        )
     }
 }
 
@@ -332,7 +357,7 @@ private fun AutomotiveErrorContent(
 }
 
 @Composable
-private fun AutomotiveEmptyContent(onGoBack: () -> Unit) {
+private fun AutomotiveEmptyContent(onGoBack: () -> Unit, showBackButton: Boolean = true) {
     Box(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center
@@ -355,21 +380,19 @@ private fun AutomotiveEmptyContent(onGoBack: () -> Unit) {
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
             )
             Spacer(modifier = Modifier.height(32.dp))
-            Button(
-                onClick = onGoBack,
-                modifier = Modifier
-                    .width(200.dp)
-                    .height(64.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer
-                ),
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                Text(
-                    text = "← Volver",
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
+            if (showBackButton) {
+                Button(
+                    onClick = onGoBack,
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+                ) {
+                    Text(
+                        text = "← Volver",
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp)
+                    )
+                }
             }
         }
     }
@@ -406,5 +429,22 @@ private fun getFileColor(item: FileItem): Color {
         "doc", "docx", "txt" -> Color(0xFF42A5F5)
         "zip", "rar", "7z" -> Color(0xFFFFCA28)
         else -> Color(0xFF78909C)
+    }
+}
+
+private fun buildFileUri(
+    context: android.content.Context,
+    viewModel: LocalFileViewModel,
+    item: FileItem
+): Uri? {
+    val file = viewModel.getFile(item.path) ?: return null
+    return try {
+        FileProvider.getUriForFile(
+            context,
+            "${context.packageName}.fileprovider",
+            file
+        )
+    } catch (_: Exception) {
+        null
     }
 }

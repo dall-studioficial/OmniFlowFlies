@@ -62,9 +62,6 @@ dependencies {
     // ===== COROUTINES (API - StateFlow se expone públicamente) =====
     api(libs.bundles.coroutines)
 
-    // ===== KTOR SERVER HTTP EMBEBIDO (Implementation - interno) =====
-    implementation(libs.bundles.ktor.server)
-
     // ===== SERIALIZATION (Implementation - interno) =====
     implementation(libs.kotlinx.serialization.json)
 

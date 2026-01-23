@@ -1,6 +1,7 @@
 package dall.app.omniflow.mobile.ui.screens
 
 import android.content.Intent
+import android.net.Uri
 import android.webkit.MimeTypeMap
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -54,12 +55,14 @@ import androidx.compose.ui.unit.dp
 import dall.app.omniflow.mobile.R
 import androidx.core.content.FileProvider
 import dall.app.omniflow.core.model.FileItem
+import dall.app.omniflow.core.model.isImage
 import dall.app.omniflow.core.utils.StorageUtils
 import dall.app.omniflow.core.viewmodel.FileExplorerState
 import dall.app.omniflow.core.viewmodel.LocalFileViewModel
 import dall.app.omniflow.core.viewmodel.ViewType
 import dall.app.omniflow.mobile.ui.components.FileGridItem
 import dall.app.omniflow.mobile.ui.components.FileListItem
+import dall.app.omniflow.mobile.ui.components.FullscreenImageViewer
 import dall.app.omniflow.mobile.ui.utils.isTablet
 import kotlinx.coroutines.launch
 
@@ -76,6 +79,7 @@ fun MediaLibraryScreen(
     snackbarHostState: SnackbarHostState,
     onOpenDrawer: () -> Unit
 ) {
+    var imagePreview by remember { mutableStateOf<Pair<FileItem, Uri>?>(null) }
     val state by viewModel.state.collectAsState()
     val viewType by viewModel.viewType.collectAsState()
     val isSearchActive by viewModel.isSearchActive.collectAsState()
@@ -230,8 +234,12 @@ fun MediaLibraryScreen(
                                     if (item.isDirectory) {
                                         viewModel.navigateTo(item)
                                     } else {
-                                        // Abrir archivo
-                                        openMediaFile(context, viewModel, item)
+                                        val uri = buildFileUri(context, viewModel, item)
+                                        if (uri != null && item.isImage()) {
+                                            imagePreview = item to uri
+                                        } else {
+                                            openMediaFile(context, viewModel, item)
+                                        }
                                     }
                                 }
                             )
@@ -240,6 +248,14 @@ fun MediaLibraryScreen(
                 }
             }
         }
+    }
+
+    imagePreview?.let { (fileItem, uri) ->
+        FullscreenImageViewer(
+            imageUri = uri,
+            fileName = fileItem.name,
+            onClose = { imagePreview = null }
+        )
     }
 }
 
@@ -303,26 +319,44 @@ private fun openMediaFile(
     item: FileItem
 ) {
     val file = viewModel.getFile(item.path) ?: return
-    
+    if (item.isImage()) return
+
     try {
         val uri = FileProvider.getUriForFile(
             context,
             "${context.packageName}.fileprovider",
             file
         )
-        
-        val mimeType = item.mimeType 
+
+        val mimeType = item.mimeType
             ?: MimeTypeMap.getSingleton().getMimeTypeFromExtension(item.extension)
             ?: "*/*"
-        
+
         val intent = Intent(Intent.ACTION_VIEW).apply {
             setDataAndType(uri, mimeType)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        
+
         context.startActivity(Intent.createChooser(intent, "Abrir con"))
     } catch (e: Exception) {
         // Si no hay app disponible, mostrar mensaje
+    }
+}
+
+private fun buildFileUri(
+    context: android.content.Context,
+    viewModel: LocalFileViewModel,
+    item: FileItem
+): Uri? {
+    val file = viewModel.getFile(item.path) ?: return null
+    return try {
+        FileProvider.getUriForFile(
+            context,
+            "${context.packageName}.fileprovider",
+            file
+        )
+    } catch (_: Exception) {
+        null
     }
 }
 

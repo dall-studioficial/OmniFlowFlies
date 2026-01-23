@@ -15,15 +15,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.ui.platform.ClipboardManager
-import kotlinx.coroutines.CoroutineScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Settings
@@ -31,7 +29,6 @@ import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -48,7 +45,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,15 +53,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.ClipboardManager
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dall.app.omniflow.mobile.R
-import dall.app.omniflow.core.utils.StorageUtils
+import dall.app.omniflow.core.utils.StorageUtils.Extensions
 import dall.app.omniflow.core.viewmodel.LocalFileViewModel
 import dall.app.omniflow.core.viewmodel.ServerViewModel
+import dall.app.omniflow.mobile.ui.screens.AboutScreen
 import dall.app.omniflow.mobile.ui.screens.DocumentsLibraryScreen
 import dall.app.omniflow.mobile.ui.screens.FileExplorerScreen
 import dall.app.omniflow.mobile.ui.screens.HomeScreen
@@ -73,6 +71,7 @@ import dall.app.omniflow.mobile.ui.screens.MediaLibraryScreen
 import dall.app.omniflow.mobile.ui.screens.ServerScreen
 import dall.app.omniflow.mobile.ui.screens.SettingsScreen
 import dall.app.omniflow.mobile.ui.utils.isTablet
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -165,7 +164,7 @@ fun MobileMainScreen(
                         MediaLibraryScreen(
                             viewModel = fileViewModel,
                             title = stringResource(R.string.nav_images),
-                            extensions = StorageUtils.Extensions.IMAGES,
+                            extensions = Extensions.IMAGES,
                             snackbarHostState = snackbarHostState,
                             onOpenDrawer = { scope.launch { drawerState.open() } }
                         )
@@ -174,7 +173,7 @@ fun MobileMainScreen(
                         MediaLibraryScreen(
                             viewModel = fileViewModel,
                             title = stringResource(R.string.nav_videos),
-                            extensions = StorageUtils.Extensions.VIDEOS,
+                            extensions = Extensions.VIDEOS,
                             snackbarHostState = snackbarHostState,
                             onOpenDrawer = { scope.launch { drawerState.open() } }
                         )
@@ -205,6 +204,11 @@ fun MobileMainScreen(
                             onThemeChanged = onThemeChanged,
                             onDynamicColorChanged = onDynamicColorChanged,
                             onLanguageChanged = onLanguageChanged,
+                            onNavigateBack = { selectedSection = DrawerSection.HOME }
+                        )
+                    }
+                    DrawerSection.ACERCA -> {
+                        AboutScreen(
                             onNavigateBack = { selectedSection = DrawerSection.HOME }
                         )
                     }
@@ -262,7 +266,7 @@ private fun TabletContent(
                     MediaLibraryScreen(
                         viewModel = fileViewModel,
                         title = context.getString(R.string.nav_images),
-                        extensions = dall.app.omniflow.core.utils.StorageUtils.Extensions.IMAGES,
+                        extensions = Extensions.IMAGES,
                         snackbarHostState = snackbarHostState,
                         onOpenDrawer = { /* No drawer button in tablet */ }
                     )
@@ -271,7 +275,7 @@ private fun TabletContent(
                     MediaLibraryScreen(
                         viewModel = fileViewModel,
                         title = context.getString(R.string.nav_videos),
-                        extensions = dall.app.omniflow.core.utils.StorageUtils.Extensions.VIDEOS,
+                        extensions = Extensions.VIDEOS,
                         snackbarHostState = snackbarHostState,
                         onOpenDrawer = { /* No drawer button in tablet */ }
                     )
@@ -302,6 +306,11 @@ private fun TabletContent(
                         onThemeChanged = onThemeChanged,
                         onDynamicColorChanged = onDynamicColorChanged,
                         onLanguageChanged = onLanguageChanged,
+                        onNavigateBack = { onSectionChanged(DrawerSection.HOME) }
+                    )
+                }
+                DrawerSection.ACERCA -> {
+                    AboutScreen(
                         onNavigateBack = { onSectionChanged(DrawerSection.HOME) }
                     )
                 }
@@ -421,6 +430,12 @@ private fun DrawerContent(
                     selected = selectedSection == DrawerSection.AJUSTES,
                     onClick = { onSectionSelected(DrawerSection.AJUSTES) }
                 )
+                DrawerMenuItem(
+                    icon = Icons.Default.Info,
+                    label = stringResource(R.string.nav_about),
+                    selected = selectedSection == DrawerSection.ACERCA,
+                    onClick = { onSectionSelected(DrawerSection.ACERCA) }
+                )
             }
         }
     }
@@ -504,13 +519,13 @@ private fun PlaceholderScreen(title: String, onOpenDrawer: () -> Unit) {
                 modifier = Modifier.padding(32.dp)
             ) {
                 Text(text = "🚧", style = MaterialTheme.typography.displayLarge)
-                androidx.compose.foundation.layout.Spacer(modifier = Modifier.padding(8.dp))
+                Spacer(modifier = Modifier.padding(8.dp))
                 Text(
                     text = stringResource(R.string.placeholder_in_development, title),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Medium
                 )
-                androidx.compose.foundation.layout.Spacer(modifier = Modifier.padding(4.dp))
+                Spacer(modifier = Modifier.padding(4.dp))
                 Text(
                     text = stringResource(R.string.placeholder_coming_soon),
                     style = MaterialTheme.typography.bodyMedium,
@@ -528,5 +543,6 @@ private enum class DrawerSection {
     VIDEOS,
     DOCUMENTOS,
     SERVIDOR,
-    AJUSTES
+    AJUSTES,
+    ACERCA
 }

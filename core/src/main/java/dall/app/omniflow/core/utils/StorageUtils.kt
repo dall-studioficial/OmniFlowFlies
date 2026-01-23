@@ -145,4 +145,36 @@ object StorageUtils {
         val df = DecimalFormat("#.##")
         return "${df.format(value)} ${units[digitGroups]}"
     }
+
+    /**
+     * Extensiones comunes para tipos de medios/documentos.
+     */
+    object Extensions {
+        val IMAGES = listOf("jpg", "jpeg", "png", "gif", "webp", "bmp", "heic")
+        val VIDEOS = listOf("mp4", "mkv", "avi", "mov", "webm")
+        val DOCUMENTS = listOf("pdf", "doc", "docx", "txt", "ppt", "pptx", "xls", "xlsx")
+    }
+
+    /**
+     * Obtiene el almacenamiento total interno en bytes.
+     */
+    fun getTotalInternalStorage(): Long {
+        val path = Environment.getDataDirectory()
+        val stat = StatFs(path.path)
+        return stat.totalBytes
+    }
+
+    /**
+     * Obtiene el almacenamiento usado interno en bytes.
+     */
+    fun getUsedInternalStorage(): Long {
+        val path = Environment.getDataDirectory()
+        val stat = StatFs(path.path)
+        return stat.totalBytes - stat.availableBytes
+    }
+
+    /**
+     * Formatea el tamaño en bytes a una representación legible (KB, MB, GB, etc.).
+     */
+    fun formatSize(bytes: Long): String = formatBytes(bytes)
 }

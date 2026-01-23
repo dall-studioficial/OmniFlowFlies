@@ -85,6 +85,17 @@
                 android:value="false" />
         </activity>
 
+        <!-- FileProvider para compartir/abrir archivos (visor interno) -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
         <!--
             NOTA: Si quisieras crear una app de MEDIOS (audio/video) para Automotive,
             necesitarías implementar MediaBrowserServiceCompat y agregar:

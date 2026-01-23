@@ -1,16 +1,13 @@
 package dall.app.omniflow.mobile.ui.screens
 
 import android.content.Intent
+import android.net.Uri
 import android.webkit.MimeTypeMap
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -31,12 +28,10 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Sort
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
@@ -46,15 +41,12 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.filled.ViewList
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -65,13 +57,13 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -93,15 +85,17 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dall.app.omniflow.mobile.R
 import androidx.core.content.FileProvider
 import dall.app.omniflow.core.model.FileItem
+import dall.app.omniflow.core.model.isImage
 import dall.app.omniflow.core.viewmodel.FileExplorerState
 import dall.app.omniflow.core.viewmodel.LocalFileViewModel
 import dall.app.omniflow.core.viewmodel.SortBy
 import dall.app.omniflow.core.viewmodel.ViewType
+import dall.app.omniflow.mobile.R
 import dall.app.omniflow.mobile.ui.components.FileGridItem
 import dall.app.omniflow.mobile.ui.components.FileListItem
+import dall.app.omniflow.mobile.ui.components.FullscreenImageViewer
 import dall.app.omniflow.mobile.ui.utils.isTablet
 import kotlinx.coroutines.launch
 
@@ -140,12 +134,13 @@ fun FileExplorerScreen(
     var showSortMenu by remember { mutableStateOf(false) }
     var showOptionsMenu by remember { mutableStateOf(false) }
     var showFileOptionsSheet by remember { mutableStateOf<FileItem?>(null) }
+    var imagePreview by remember { mutableStateOf<Pair<FileItem, Uri>?>(null) }
 
     // Manejar botón atrás SOLO si hay modo de selección O se puede navegar hacia atrás
     val currentState = state as? FileExplorerState.Success
     val canNavigateBack = currentState?.parentPath != null
     val shouldHandleBack = isSelectionMode || canNavigateBack
-    
+
     BackHandler(enabled = shouldHandleBack) {
         if (isSelectionMode) {
             viewModel.clearSelection()
@@ -166,8 +161,11 @@ fun FileExplorerScreen(
                         viewModel.deleteSelected { success, fail ->
                             scope.launch {
                                 snackbarHostState.showSnackbar(
-                                    if (fail == 0) context.getString(R.string.message_files_deleted, success)
-                                    else "$success/${success+fail}"
+                                    if (fail == 0) context.getString(
+                                        R.string.message_files_deleted,
+                                        success
+                                    )
+                                    else "$success/${success + fail}"
                                 )
                             }
                         }
@@ -177,7 +175,7 @@ fun FileExplorerScreen(
                 // TopAppBar estándar con el nombre de la carpeta actual
                 val currentPath = viewModel.getCurrentPathDisplay()
                 val folderName = currentPath.substringAfterLast("/", currentPath)
-                
+
                 TopAppBar(
                     title = {
                         if (isSearchActive) {
@@ -231,16 +229,16 @@ fun FileExplorerScreen(
                                     contentDescription = stringResource(R.string.action_search)
                                 )
                             }
-                            
+
                             // Cambiar vista Lista/Grid
                             IconButton(onClick = { viewModel.toggleViewType() }) {
                                 Icon(
                                     imageVector = if (viewType == ViewType.LIST) Icons.Default.GridView
-                                                  else Icons.Default.ViewList,
+                                    else Icons.Default.ViewList,
                                     contentDescription = stringResource(R.string.action_toggle_view)
                                 )
                             }
-                            
+
                             // Menú de ordenamiento
                             Box {
                                 IconButton(onClick = { showSortMenu = true }) {
@@ -257,7 +255,7 @@ fun FileExplorerScreen(
                                         DropdownMenuItem(
                                             text = {
                                                 Text(
-                                                    when(sort) {
+                                                    when (sort) {
                                                         SortBy.NAME -> stringResource(R.string.sort_name)
                                                         SortBy.SIZE -> stringResource(R.string.sort_size)
                                                         SortBy.DATE -> stringResource(R.string.sort_date)
@@ -318,12 +316,14 @@ fun FileExplorerScreen(
                     is FileExplorerState.Loading -> {
                         LoadingContent()
                     }
+
                     is FileExplorerState.Error -> {
                         ErrorContent(
                             message = currentState.message,
                             onRetry = { viewModel.refresh() }
                         )
                     }
+
                     is FileExplorerState.Success -> {
                         if (currentState.items.isEmpty()) {
                             EmptyContent()
@@ -339,8 +339,12 @@ fun FileExplorerScreen(
                                     } else if (item.isDirectory) {
                                         viewModel.navigateTo(item)
                                     } else {
-                                        // Abrir archivo
-                                        openFile(context, viewModel, item)
+                                        val uri = buildFileUri(context, viewModel, item)
+                                        if (uri != null && item.isImage()) {
+                                            imagePreview = item to uri
+                                        } else {
+                                            openFile(context, viewModel, item)
+                                        }
                                     }
                                 },
                                 onItemLongClick = { item ->
@@ -366,7 +370,7 @@ fun FileExplorerScreen(
                 viewModel.createFolder(name) { success ->
                     scope.launch {
                         snackbarHostState.showSnackbar(
-                            if (success) context.getString(R.string.message_folder_created) 
+                            if (success) context.getString(R.string.message_folder_created)
                             else context.getString(R.string.message_error, "")
                         )
                     }
@@ -422,7 +426,12 @@ fun FileExplorerScreen(
                 if (item.isDirectory) {
                     viewModel.navigateTo(item)
                 } else {
-                    openFile(context, viewModel, item)
+                    val uri = buildFileUri(context, viewModel, item)
+                    if (uri != null && item.isImage()) {
+                        imagePreview = item to uri
+                    } else {
+                        openFile(context, viewModel, item)
+                    }
                 }
                 showFileOptionsSheet = null
             },
@@ -441,6 +450,14 @@ fun FileExplorerScreen(
             }
         )
     }
+
+    imagePreview?.let { (fileItem, uri) ->
+        FullscreenImageViewer(
+            imageUri = uri,
+            fileName = fileItem.name,
+            onClose = { imagePreview = null }
+        )
+    }
 }
 
 /**
@@ -452,26 +469,49 @@ private fun openFile(
     item: FileItem
 ) {
     val file = viewModel.getFile(item.path) ?: return
-    
+    if (item.isImage()) return
+
     try {
         val uri = FileProvider.getUriForFile(
             context,
             "${context.packageName}.fileprovider",
             file
         )
-        
-        val mimeType = item.mimeType 
+
+        val mimeType = item.mimeType
             ?: MimeTypeMap.getSingleton().getMimeTypeFromExtension(item.extension)
             ?: "*/*"
-        
+
         val intent = Intent(Intent.ACTION_VIEW).apply {
             setDataAndType(uri, mimeType)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        
-        context.startActivity(Intent.createChooser(intent, context.getString(R.string.action_share)))
+
+        context.startActivity(
+            Intent.createChooser(
+                intent,
+                context.getString(R.string.action_share)
+            )
+        )
     } catch (e: Exception) {
         // Si no hay app disponible, mostrar mensaje
+    }
+}
+
+private fun buildFileUri(
+    context: android.content.Context,
+    viewModel: LocalFileViewModel,
+    item: FileItem
+): Uri? {
+    val file = viewModel.getFile(item.path) ?: return null
+    return try {
+        FileProvider.getUriForFile(
+            context,
+            "${context.packageName}.fileprovider",
+            file
+        )
+    } catch (_: Exception) {
+        null
     }
 }
 
@@ -533,12 +573,12 @@ private fun ExplorerTopBar(
             // Cambiar vista
             IconButton(onClick = onToggleView) {
                 Icon(
-                    imageVector = if (viewType == ViewType.LIST) Icons.Default.GridView 
-                                  else Icons.Default.ViewList,
+                    imageVector = if (viewType == ViewType.LIST) Icons.Default.GridView
+                    else Icons.Default.ViewList,
                     contentDescription = "Cambiar vista"
                 )
             }
-            
+
             // Ordenar
             Box {
                 IconButton(onClick = { onShowSortMenu(true) }) {
@@ -579,7 +619,7 @@ private fun ExplorerTopBar(
                     }
                 }
             }
-            
+
             // Refrescar
             IconButton(onClick = onRefresh) {
                 Icon(Icons.Default.Refresh, contentDescription = "Refrescar")
@@ -608,12 +648,18 @@ private fun SelectionTopBar(
         },
         navigationIcon = {
             IconButton(onClick = onClose) {
-                Icon(Icons.Default.Close, contentDescription = stringResource(R.string.action_cancel))
+                Icon(
+                    Icons.Default.Close,
+                    contentDescription = stringResource(R.string.action_cancel)
+                )
             }
         },
         actions = {
             IconButton(onClick = onSelectAll) {
-                Icon(Icons.Default.SelectAll, contentDescription = stringResource(R.string.action_select_all))
+                Icon(
+                    Icons.Default.SelectAll,
+                    contentDescription = stringResource(R.string.action_select_all)
+                )
             }
             IconButton(
                 onClick = onDelete,
@@ -623,7 +669,7 @@ private fun SelectionTopBar(
                     Icons.Default.Delete,
                     contentDescription = stringResource(R.string.action_delete),
                     tint = if (selectedCount > 0) Color(0xFFFF5252)
-                           else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                    else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
                 )
             }
         },
@@ -654,14 +700,14 @@ private fun BreadcrumbBar(
                     tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
                 )
             }
-            
+
             val isLast = index == breadcrumb.lastIndex
             Text(
                 text = name,
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = if (isLast) FontWeight.SemiBold else FontWeight.Normal,
-                color = if (isLast) MaterialTheme.colorScheme.primary 
-                        else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                color = if (isLast) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
                 modifier = Modifier
                     .clip(RoundedCornerShape(4.dp))
                     .clickable(enabled = !isLast) { onNavigateTo(path) }
@@ -698,6 +744,7 @@ private fun FileListContent(
                 }
             }
         }
+
         ViewType.GRID -> {
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(minSize = 90.dp),
@@ -806,7 +853,7 @@ private fun CreateFolderDialog(
     onCreate: (String) -> Unit
 ) {
     var folderName by remember { mutableStateOf("") }
-    
+
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = {
@@ -849,7 +896,7 @@ private fun RenameDialog(
     onRename: (String) -> Unit
 ) {
     var newName by remember { mutableStateOf(currentName) }
-    
+
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = {
@@ -933,97 +980,99 @@ private fun FileOptionsBottomSheet(
     onOpen: () -> Unit,
     onRename: () -> Unit,
     onDelete: () -> Unit,
-onSelect: () -> Unit
+    onSelect: () -> Unit
 ) {
-val sheetState = rememberModalBottomSheetState()
+    val sheetState = rememberModalBottomSheetState()
 
-ModalBottomSheet(
-onDismissRequest = onDismiss,
-sheetState = sheetState
-) {
-Column(
-modifier = Modifier
-.fillMaxWidth()
-.padding(bottom = 32.dp)
-) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 32.dp)
+        ) {
 // Header con info del archivo
-Row(
-modifier = Modifier
-.fillMaxWidth()
-.padding(horizontal = 20.dp, vertical = 12.dp),
-verticalAlignment = Alignment.CenterVertically
-) {
-dall.app.omniflow.mobile.ui.components.FileIcon(item = item, size = 48)
-Spacer(modifier = Modifier.width(16.dp))
-Column {
-Text(
-text = item.name,
-style = MaterialTheme.typography.titleMedium,
-fontWeight = FontWeight.SemiBold,
-maxLines = 2,
-overflow = TextOverflow.Ellipsis
-)
-Text(
-text = if (item.isDirectory) stringResource(R.string.folder) else item.formattedSize,
-style = MaterialTheme.typography.bodySmall,
-color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-)
-}
-}
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                dall.app.omniflow.mobile.ui.components.FileIcon(item = item, size = 48)
+                Spacer(modifier = Modifier.width(16.dp))
+                Column {
+                    Text(
+                        text = item.name,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = if (item.isDirectory) stringResource(R.string.folder) else item.formattedSize,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                    )
+                }
+            }
 
-Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
 // Opciones
-BottomSheetOption(
-icon = if (item.isDirectory) Icons.Default.ChevronRight else Icons.Default.ChevronRight,
-text = if (item.isDirectory) stringResource(R.string.action_open) else stringResource(R.string.action_open_with),
-onClick = onOpen
-)
-BottomSheetOption(
-icon = Icons.Default.SelectAll,
-text = stringResource(R.string.action_select_all),
-onClick = onSelect
-)
-BottomSheetOption(
-icon = Icons.Default.Edit,
-text = stringResource(R.string.action_rename),
-onClick = onRename
-)
-BottomSheetOption(
-icon = Icons.Default.Delete,
-text = stringResource(R.string.action_delete),
-textColor = Color(0xFFFF5252),
-onClick = onDelete
-)
-}
-}
+            BottomSheetOption(
+                icon = if (item.isDirectory) Icons.Default.ChevronRight else Icons.Default.ChevronRight,
+                text = if (item.isDirectory) stringResource(R.string.action_open) else stringResource(
+                    R.string.action_open_with
+                ),
+                onClick = onOpen
+            )
+            BottomSheetOption(
+                icon = Icons.Default.SelectAll,
+                text = stringResource(R.string.action_select_all),
+                onClick = onSelect
+            )
+            BottomSheetOption(
+                icon = Icons.Default.Edit,
+                text = stringResource(R.string.action_rename),
+                onClick = onRename
+            )
+            BottomSheetOption(
+                icon = Icons.Default.Delete,
+                text = stringResource(R.string.action_delete),
+                textColor = Color(0xFFFF5252),
+                onClick = onDelete
+            )
+        }
+    }
 }
 
 @Composable
 private fun BottomSheetOption(
-icon: androidx.compose.ui.graphics.vector.ImageVector,
-text: String,
-textColor: Color = MaterialTheme.colorScheme.onSurface,
-onClick: () -> Unit
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    text: String,
+    textColor: Color = MaterialTheme.colorScheme.onSurface,
+    onClick: () -> Unit
 ) {
-Row(
-modifier = Modifier
-.fillMaxWidth()
-.clickable(onClick = onClick)
-.padding(horizontal = 20.dp, vertical = 14.dp),
-verticalAlignment = Alignment.CenterVertically
-) {
-Icon(
-imageVector = icon,
-contentDescription = null,
-tint = textColor,
-modifier = Modifier.size(24.dp)
-)
-Spacer(modifier = Modifier.width(16.dp))
-Text(
-text = text,
-style = MaterialTheme.typography.bodyLarge,
-color = textColor
-)
-}
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 20.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = textColor,
+            modifier = Modifier.size(24.dp)
+        )
+        Spacer(modifier = Modifier.width(16.dp))
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyLarge,
+            color = textColor
+        )
+    }
 }

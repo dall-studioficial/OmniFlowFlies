@@ -1,5 +1,6 @@
 package dall.app.omniflow.wear.ui.screens
 
+import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,19 +13,24 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.FileProvider
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
@@ -32,12 +38,17 @@ import androidx.wear.compose.material.Button
 import androidx.wear.compose.material.ButtonDefaults
 import androidx.wear.compose.material.Card
 import androidx.wear.compose.material.CardDefaults
+import androidx.wear.compose.material.Chip
+import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.CircularProgressIndicator
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
 import dall.app.omniflow.core.model.FileItem
+import dall.app.omniflow.core.model.isImage
 import dall.app.omniflow.core.viewmodel.FileExplorerState
 import dall.app.omniflow.core.viewmodel.LocalFileViewModel
+import dall.app.omniflow.wear.R
+import dall.app.omniflow.wear.ui.components.WearImageViewer
 
 /**
  * Pantalla de explorador de archivos para Wear OS.
@@ -47,10 +58,13 @@ import dall.app.omniflow.core.viewmodel.LocalFileViewModel
 @Composable
 fun WearFileExplorerScreen(
     viewModel: LocalFileViewModel,
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    onOpenAbout: () -> Unit
 ) {
     val state by viewModel.state.collectAsState()
     val listState = rememberScalingLazyListState()
+    val context = LocalContext.current
+    var imagePreview by remember { mutableStateOf<Pair<FileItem, Uri>?>(null) }
 
     Box(
         modifier = Modifier
@@ -79,7 +93,8 @@ fun WearFileExplorerScreen(
                             WearPathHeader(
                                 path = viewModel.getCurrentPathDisplay(),
                                 canGoBack = currentState.parentPath != null,
-                                onGoBack = { viewModel.navigateBack() }
+                                onGoBack = { viewModel.navigateBack() },
+                                onOpenAbout = onOpenAbout
                             )
                         }
 
@@ -90,6 +105,11 @@ fun WearFileExplorerScreen(
                                 onClick = {
                                     if (item.isDirectory) {
                                         viewModel.navigateTo(item)
+                                    } else {
+                                        val uri = buildFileUri(context, viewModel, item)
+                                        if (uri != null && item.isImage()) {
+                                            imagePreview = item to uri
+                                        }
                                     }
                                 }
                             )
@@ -99,13 +119,22 @@ fun WearFileExplorerScreen(
             }
         }
     }
+
+    imagePreview?.let { (fileItem, uri) ->
+        WearImageViewer(
+            imageUri = uri,
+            fileName = fileItem.name,
+            onClose = { imagePreview = null }
+        )
+    }
 }
 
 @Composable
 private fun WearPathHeader(
     path: String,
     canGoBack: Boolean,
-    onGoBack: () -> Unit
+    onGoBack: () -> Unit,
+    onOpenAbout: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -136,6 +165,13 @@ private fun WearPathHeader(
                 )
             }
         }
+
+        Spacer(modifier = Modifier.height(6.dp))
+        Chip(
+            onClick = onOpenAbout,
+            colors = ChipDefaults.secondaryChipColors(),
+            label = { Text(text = stringResource(R.string.nav_about), fontSize = 10.sp) }
+        )
     }
 }
 
@@ -292,5 +328,22 @@ private fun getFileIcon(item: FileItem): String {
         "zip", "rar", "7z" -> "📦"
         "apk" -> "📱"
         else -> "📄"
+    }
+}
+
+private fun buildFileUri(
+    context: android.content.Context,
+    viewModel: LocalFileViewModel,
+    item: FileItem
+): Uri? {
+    val file = viewModel.getFile(item.path) ?: return null
+    return try {
+        FileProvider.getUriForFile(
+            context,
+            "${context.packageName}.fileprovider",
+            file
+        )
+    } catch (_: Exception) {
+        null
     }
 }

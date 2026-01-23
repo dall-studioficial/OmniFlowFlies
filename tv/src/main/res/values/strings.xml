@@ -9,11 +9,17 @@
     <string name="nav_documents">Documents</string>
     <string name="nav_server">Server</string>
     <string name="nav_settings">Settings</string>
-    
+    <string name="nav_about">Acerca de</string>
+
     <!-- Categories -->
     <string name="category_libraries">LIBRARIES</string>
     
     <!-- Storage info -->
     <string name="storage_free">%s free</string>
     <string name="storage_total">Total: %s</string>
+
+    <!-- About section -->
+    <string name="about_version_label">Versión %s</string>
+    <string name="about_description_es">Explorador de archivos multiplataforma con servidor HTTP integrado.</string>
+    <string name="about_tech_es">Construido con Jetpack Compose y Material Design 3.</string>
 </resources>

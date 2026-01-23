@@ -38,7 +38,8 @@
 
     <!-- NO es Watch -->
     <uses-feature
-        android:name="android.hardware.type.watch" />
+        android:name="android.hardware.type.watch"
+        android:required="false" />
 
     <!-- NO es Automotive -->
     <uses-feature
@@ -56,9 +57,6 @@
         android:localeConfig="@xml/locales_config">
 
         <!-- Activity principal para Móvil -->
-        <meta-data
-            android:name="com.google.android.wearable.standalone"
-            android:value="true" />
         <activity
             android:name=".MobileActivity"
             android:exported="true"

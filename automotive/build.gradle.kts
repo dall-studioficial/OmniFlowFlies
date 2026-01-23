@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "dall.app.omniflow.automotive"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "dall.app.omniflow"
@@ -60,6 +60,7 @@ android {
 dependencies {
     // ===== MÓDULO CORE =====
     implementation(project(":core"))
+    implementation(project(":core-server"))
 
     // ===== CORE ANDROID =====
     implementation(libs.androidx.core.ktx)
@@ -87,4 +88,8 @@ dependencies {
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
+
+    // ===== COIL PARA IMÁGENES =====
+    implementation(libs.coil.compose)
+    implementation(libs.coil.gif)
 }

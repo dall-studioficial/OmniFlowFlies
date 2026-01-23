@@ -1,5 +1,6 @@
 package dall.app.omniflow.tv.ui.screens
 
+import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -23,7 +24,9 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -34,6 +37,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.FileProvider
 import androidx.tv.foundation.lazy.grid.TvGridCells
 import androidx.tv.foundation.lazy.grid.TvLazyVerticalGrid
 import androidx.tv.foundation.lazy.grid.items
@@ -42,8 +47,10 @@ import androidx.tv.material3.CardDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Text
 import dall.app.omniflow.core.model.FileItem
+import dall.app.omniflow.core.model.isImage
 import dall.app.omniflow.core.viewmodel.FileExplorerState
 import dall.app.omniflow.core.viewmodel.LocalFileViewModel
+import dall.app.omniflow.tv.ui.components.TvImageViewer
 
 /**
  * Pantalla de explorador de archivos para Android TV.
@@ -53,10 +60,13 @@ import dall.app.omniflow.core.viewmodel.LocalFileViewModel
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 fun TvFileExplorerScreen(
-    viewModel: LocalFileViewModel
+    viewModel: LocalFileViewModel,
+    showEmptyBackButton: Boolean = true
 ) {
     val state by viewModel.state.collectAsState()
     val focusRequester = remember { FocusRequester() }
+    val context = LocalContext.current
+    var imagePreview by remember { mutableStateOf<Pair<FileItem, Uri>?>(null) }
 
     // Manejar botón atrás del control remoto
     BackHandler(enabled = state is FileExplorerState.Success) {
@@ -93,7 +103,8 @@ fun TvFileExplorerScreen(
                 is FileExplorerState.Success -> {
                     if (currentState.items.isEmpty()) {
                         TvEmptyContent(
-                            onGoBack = { viewModel.navigateBack() }
+                            onGoBack = { viewModel.navigateBack() },
+                            showBackButton = showEmptyBackButton
                         )
                     } else {
                         TvFileGrid(
@@ -101,6 +112,11 @@ fun TvFileExplorerScreen(
                             onItemClick = { item ->
                                 if (item.isDirectory) {
                                     viewModel.navigateTo(item)
+                                } else {
+                                    val uri = buildFileUri(context, viewModel, item)
+                                    if (uri != null && item.isImage()) {
+                                        imagePreview = item to uri
+                                    }
                                 }
                             },
                             focusRequester = focusRequester
@@ -109,6 +125,14 @@ fun TvFileExplorerScreen(
                 }
             }
         }
+    }
+
+    imagePreview?.let { (fileItem, uri) ->
+        TvImageViewer(
+            imageUri = uri,
+            fileName = fileItem.name,
+            onClose = { imagePreview = null }
+        )
     }
 }
 
@@ -305,7 +329,7 @@ private fun TvErrorContent(
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
-private fun TvEmptyContent(onGoBack: () -> Unit) {
+private fun TvEmptyContent(onGoBack: () -> Unit, showBackButton: Boolean = true) {
     Box(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center
@@ -326,16 +350,18 @@ private fun TvEmptyContent(onGoBack: () -> Unit) {
                 color = Color.White.copy(alpha = 0.6f)
             )
             Spacer(modifier = Modifier.height(32.dp))
-            Card(
-                onClick = onGoBack,
-                colors = CardDefaults.colors(containerColor = Color(0xFF00D9FF).copy(alpha = 0.2f))
-            ) {
-                Text(
-                    text = "← Volver",
-                    fontSize = 20.sp,
-                    color = Color(0xFF00D9FF),
-                    modifier = Modifier.padding(horizontal = 32.dp, vertical = 16.dp)
-                )
+            if (showBackButton) {
+                Card(
+                    onClick = onGoBack,
+                    colors = CardDefaults.colors(containerColor = Color(0xFF00D9FF).copy(alpha = 0.2f))
+                ) {
+                    Text(
+                        text = "← Volver",
+                        fontSize = 20.sp,
+                        color = Color(0xFF00D9FF),
+                        modifier = Modifier.padding(horizontal = 32.dp, vertical = 16.dp)
+                    )
+                }
             }
         }
     }
@@ -360,5 +386,22 @@ private fun getFileIcon(item: FileItem): String {
         "js", "ts" -> "🟨"
         "html", "htm" -> "🌐"
         else -> "📄"
+    }
+}
+
+private fun buildFileUri(
+    context: android.content.Context,
+    viewModel: LocalFileViewModel,
+    item: FileItem
+): Uri? {
+    val file = viewModel.getFile(item.path) ?: return null
+    return try {
+        FileProvider.getUriForFile(
+            context,
+            "${context.packageName}.fileprovider",
+            file
+        )
+    } catch (_: Exception) {
+        null
     }
 }

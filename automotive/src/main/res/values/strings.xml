@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">OmniFlow Files</string>
+    <string name="nav_about">Acerca de</string>
+    <string name="about_version_label">Versión %s</string>
+    <string name="about_description_es">Explorador de archivos multiplataforma con servidor HTTP integrado.</string>
+    <string name="about_tech_es">Construido con Jetpack Compose y Material Design 3.</string>
+    <string name="action_back">Atrás</string>
 </resources>

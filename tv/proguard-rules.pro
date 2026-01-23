@@ -28,6 +28,8 @@
 
 # Mantener ViewModels y modelos
 -keep class dall.app.omniflow.** { *; }
+-keep class dall.app.omniflow.core.viewmodel.ServerViewModel { *; }
+
 
 # ZXing para QR
 -keep class com.google.zxing.** { *; }
