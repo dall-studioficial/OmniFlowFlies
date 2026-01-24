@@ -1,6 +1,8 @@
 package dall.app.omniflow.core.server
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import dall.app.omniflow.core.filesystem.FileSystemManager
 import dall.app.omniflow.core.model.DeviceType
 import dall.app.omniflow.core.model.LogLevel
@@ -24,6 +26,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.html.*
 import kotlinx.serialization.json.Json
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -207,6 +210,20 @@ class EmbeddedServer(
             addLog(LogLevel.INFO, "GET /browse?path=$path")
             call.respondHtml(HttpStatusCode.OK) { renderFileBrowser(path, view) }
         }
+        get("/thumbnail/{path...}") {
+            val path = call.parameters.getAll("path")?.joinToString(File.separator) ?: ""
+            val file = fileSystemManager.getFile(path)
+            if (file == null || !file.isFile || !isImageExtension(file.extension ?: "")) {
+                call.respond(HttpStatusCode.NotFound, "No thumbnail")
+                return@get
+            }
+            val thumb = generateThumbnail(file)
+            if (thumb != null) {
+                call.respondBytes(thumb, ContentType.Image.JPEG)
+            } else {
+                call.respond(HttpStatusCode.InternalServerError, "No thumbnail")
+            }
+        }
     }
 
     private fun HTML.renderHomePage() {
@@ -279,24 +296,38 @@ class EmbeddedServer(
                 ) { span { +"←" }; span { +"Volver" } }
                 div("navbar-title") { +fileInfo.name }
                 div("navbar-actions") {
-                    button(classes = "action-btn") {
-                        id = "menuBtn"; attributes["onclick"] = "toggleMenu()"; +"⋮"
+                    div("dropdown-wrapper") {
+                        button(classes = "action-btn") {
+                            id = "menuBtn"
+                            attributes["type"] = "button"
+                            attributes["aria-haspopup"] = "true"
+                            attributes["aria-expanded"] = "false"
+                            attributes["onclick"] = "toggleMenu(event)"
+                            +"⋮"
+                        }
+                        div("dropdown-menu") {
+                            id = "dropdownMenu"
+                            a(
+                                href = "/download/${fileInfo.path}",
+                                classes = "menu-item"
+                            ) {
+                                attributes["onclick"] = "closeMenu()"
+                                span("menu-icon") { +"⬇️" }; span { +"Descargar" }
+                            }
+                            button(classes = "menu-item") {
+                                attributes["type"] = "button"
+                                attributes["onclick"] =
+                                    "closeMenu(); renameFile('${fileInfo.path}')"
+                                span("menu-icon") { +"✏️" }; span { +"Renombrar" }
+                            }
+                            button(classes = "menu-item menu-item-danger") {
+                                attributes["type"] = "button"
+                                attributes["onclick"] =
+                                    "closeMenu(); deleteFile('${fileInfo.path}')"
+                                span("menu-icon") { +"🗑️" }; span { +"Eliminar" }
+                            }
+                        }
                     }
-                }
-            }
-            div("dropdown-menu") {
-                id = "dropdownMenu"
-                a(
-                    href = "/download/${fileInfo.path}",
-                    classes = "menu-item"
-                ) { span("menu-icon") { +"⬇️" }; span { +"Descargar" } }
-                div("menu-item") {
-                    attributes["onclick"] =
-                        "showRenameModal()"; span("menu-icon") { +"✏️" }; span { +"Renombrar" }
-                }
-                div("menu-item menu-item-danger") {
-                    attributes["onclick"] =
-                        "showDeleteModal()"; span("menu-icon") { +"🗑️" }; span { +"Eliminar" }
                 }
             }
             div("viewer-container") {
@@ -356,9 +387,20 @@ class EmbeddedServer(
                             classes = "btn-primary"
                         ) { span { +"⬇️" }; span { +"Descargar" } }
                     }
+                    div("chip-row") {
+                        a(classes = "chip primary", href = "#") {
+                            attributes["onclick"] = "renameFile('${fileInfo.path}')"
+                            span { +"✏️" }; span { +"Renombrar" }
+                        }
+                        a(classes = "chip danger", href = "#") {
+                            attributes["onclick"] = "deleteFile('${fileInfo.path}')"
+                            span { +"🗑️" }; span { +"Eliminar" }
+                        }
+                    }
                 }
             }
             renderModals()
+            script { unsafe { raw(getViewerScripts(fileInfo.path)) } }
         }
     }
 
@@ -400,10 +442,11 @@ class EmbeddedServer(
                         href = "/browse?path=$currentPath&view=${if (isGridView) "list" else "grid"}",
                         classes = "view-toggle"
                     ) { +if (isGridView) "☰" else "▦" }
-                    a(
-                        href = "/api/status",
-                        classes = "status-pill"
-                    ) { span("status-dot") { }; span { +deviceType.displayName } }
+                    div("status-pill") {
+                        attributes["role"] = "status"
+                        span("status-dot") { }
+                        span { +deviceType.displayName }
+                    }
                 }
             }
 
@@ -449,7 +492,17 @@ class EmbeddedServer(
                             items.forEach { fileItem ->
                                 div("file-card") {
                                     a(href = if (fileItem.isDirectory) "/browse?path=${fileItem.path}" else "/view/${fileItem.path}") {
-                                        div("file-icon") { +getFileIcon(fileItem) }
+                                        if (!fileItem.isDirectory && isImageExtension(
+                                                fileItem.extension ?: ""
+                                            )
+                                        ) {
+                                            img(
+                                                src = "/thumbnail/${fileItem.path}",
+                                                classes = "thumb"
+                                            ) { alt = fileItem.name }
+                                        } else {
+                                            div("file-icon") { +getFileIcon(fileItem) }
+                                        }
                                         div("file-name") { +fileItem.name }
                                         div("file-meta") {
                                             span { +if (fileItem.isDirectory) "Carpeta" else fileItem.formattedSize }
@@ -472,10 +525,24 @@ class EmbeddedServer(
                                     tr {
                                         td {
                                             a(href = if (fileItem.isDirectory) "/browse?path=${fileItem.path}" else "/view/${fileItem.path}") {
-                                                +getFileIcon(fileItem); +" "; +fileItem.name
+                                                if (!fileItem.isDirectory && isImageExtension(
+                                                        fileItem.extension ?: ""
+                                                    )
+                                                ) {
+                                                    img(
+                                                        src = "/thumbnail/${fileItem.path}",
+                                                        classes = "thumb thumb-inline"
+                                                    ) { alt = fileItem.name }
+                                                } else {
+                                                    +getFileIcon(fileItem); +" "
+                                                }
+                                                +fileItem.name
                                             }
                                         }
-                                        td { +if (fileItem.isDirectory) "Carpeta" else (fileItem.mimeType ?: "Archivo") }
+                                        td {
+                                            +if (fileItem.isDirectory) "Carpeta" else (fileItem.mimeType
+                                                ?: "Archivo")
+                                        }
                                         td { +if (fileItem.isDirectory) "-" else fileItem.formattedSize }
                                     }
                                 }
@@ -516,13 +583,418 @@ class EmbeddedServer(
         }
     }
 
-    private fun getHomePageStyles(): String = ""
-    private fun getViewerStyles(): String = ""
-    private fun getBrowserStyles(): String = ""
-    private fun getBrowserScripts(): String = ""
+    private fun getHomePageStyles(): String = """
+        :root {
+          --bg: #f5f7fb;
+          --surface: #ffffff;
+          --primary: #6750a4;
+          --on-primary: #ffffff;
+          --text: #1f1f1f;
+          --muted: #5f6368;
+          --shadow: 0 18px 36px rgba(31, 41, 55, 0.12);
+          --radius: 20px;
+          --gap: 16px;
+          font-family: 'Inter','Segoe UI',system-ui,-apple-system,sans-serif;
+        }
+        * { box-sizing: border-box; }
+        body {
+          margin: 0;
+          min-height: 100vh;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          background: radial-gradient(circle at 20% 20%, rgba(103,80,164,0.12), transparent 30%),
+                      radial-gradient(circle at 80% 0%, rgba(0,184,212,0.12), transparent 25%),
+                      var(--bg);
+          color: var(--text);
+          padding: 24px;
+        }
+        .container {
+          width: min(960px, 100%);
+          background: var(--surface);
+          border-radius: var(--radius);
+          box-shadow: var(--shadow);
+          padding: 32px;
+          display: grid;
+          gap: var(--gap);
+        }
+        .logo-section {
+          display: flex;
+          align-items: center;
+          gap: 14px;
+        }
+        .logo {
+          font-size: 42px;
+          display: grid;
+          place-items: center;
+          width: 64px;
+          height: 64px;
+          border-radius: 18px;
+          background: linear-gradient(135deg, #7c4dff, #00b8d4);
+          color: #fff;
+          box-shadow: 0 10px 24px rgba(124, 77, 255, 0.28);
+        }
+        h1 { margin: 0; font-size: 32px; letter-spacing: -0.5px; }
+        .tagline { margin: 0; color: var(--muted); font-size: 16px; }
+        .device-card {
+          display: flex;
+          align-items: center;
+          gap: 14px;
+          padding: 18px;
+          border: 1px solid #eceef2;
+          border-radius: 16px;
+          background: #fafbff;
+        }
+        .device-icon { font-size: 26px; }
+        .device-label { color: var(--muted); font-size: 14px; }
+        .device-name { font-weight: 700; font-size: 16px; }
+        .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+        .feature {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          padding: 12px 14px;
+          background: #f7f8fe;
+          border-radius: 14px;
+          border: 1px solid #eceef2;
+          color: var(--text);
+        }
+        .feature-icon { font-size: 18px; }
+        .feature-text { font-weight: 600; }
+        .btn-primary {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          justify-content: center;
+          padding: 14px 18px;
+          border-radius: 16px;
+          background: var(--primary);
+          color: var(--on-primary);
+          text-decoration: none;
+          font-weight: 700;
+          box-shadow: 0 12px 24px rgba(103, 80, 164, 0.35);
+          transition: transform 120ms ease, box-shadow 120ms ease, background 120ms ease;
+        }
+        .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 16px 32px rgba(103,80,164,0.35); }
+        .btn-primary:active { transform: translateY(0); box-shadow: 0 10px 20px rgba(103,80,164,0.3); }
+        .footer { margin-top: 8px; color: var(--muted); font-size: 14px; }
+        @media (max-width: 720px) {
+          body { padding: 12px; }
+          .container { padding: 20px; }
+          .logo-section { flex-direction: column; align-items: flex-start; }
+          .features { grid-template-columns: 1fr; }
+        }
+    """
+
+    private fun getViewerStyles(): String = """
+        :root {
+          --bg: #f5f7fb;
+          --surface: #ffffff;
+          --surface-2: #f7f8fe;
+          --primary: #6750a4;
+          --text: #1f1f1f;
+          --muted: #5f6368;
+          --shadow: 0 16px 32px rgba(31,41,55,0.12);
+          --radius: 18px;
+          font-family: 'Inter','Segoe UI',system-ui,-apple-system,sans-serif;
+        }
+        * { box-sizing: border-box; }
+        body { margin: 0; background: var(--bg); color: var(--text); }
+        a { color: inherit; text-decoration: none; }
+        nav.navbar {
+          position: sticky;
+          top: 0;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding: 14px 20px;
+          background: rgba(255,255,255,0.92);
+          backdrop-filter: blur(12px);
+          border-bottom: 1px solid #e7e9f0;
+          z-index: 10;
+        }
+        .back-btn { display: inline-flex; align-items: center; gap: 6px; padding: 10px 12px; border-radius: 12px; background: #eef0f7; font-weight: 600; }
+        .navbar-title { font-weight: 700; font-size: 16px; max-width: 60vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .navbar-actions .action-btn { border: none; background: transparent; font-size: 20px; cursor: pointer; padding: 8px; }
+        .dropdown-wrapper { position: relative; }
+        .dropdown-menu {
+          position: absolute;
+          top: calc(100% + 6px);
+          right: 0;
+          min-width: 180px;
+          background: var(--surface);
+          border: 1px solid #e3e5ee;
+          border-radius: 14px;
+          box-shadow: 0 12px 28px rgba(15,23,42,0.18);
+          padding: 8px 0;
+          display: grid;
+          gap: 4px;
+          opacity: 0;
+          visibility: hidden;
+          transform: translateY(-6px);
+          transition: opacity 120ms ease, transform 120ms ease, visibility 120ms ease;
+          z-index: 20;
+        }
+        .dropdown-menu.open {
+          opacity: 1;
+          visibility: visible;
+          transform: translateY(0);
+        }
+        .menu-item {
+          background: transparent;
+          border: none;
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          padding: 8px 14px;
+          font: inherit;
+          color: var(--text);
+          cursor: pointer;
+          text-align: left;
+          text-decoration: none;
+          transition: background 120ms ease;
+        }
+        .menu-item:hover { background: #f3f4fb; }
+        .menu-item.menu-item-danger { color: #b71c1c; }
+        .menu-icon { width: 20px; display: inline-flex; justify-content: center; }
+        .viewer-container { display: grid; grid-template-columns: 2fr 1fr; gap: 18px; padding: 18px; }
+        .preview-section {
+          background: var(--surface);
+          border-radius: var(--radius);
+          box-shadow: var(--shadow);
+          padding: 16px;
+          min-height: 420px;
+          display: grid;
+          place-items: center;
+        }
+        .preview-image, .preview-video, .preview-audio, .pdf-preview, .text-preview, .generic-preview {
+          width: 100%;
+          height: 100%;
+          border: none;
+          border-radius: 12px;
+          object-fit: contain;
+          background: #0f172a;
+          color: #e2e8f0;
+        }
+        .preview-video, .preview-audio { background: #0f172a; }
+        .audio-preview { display: grid; gap: 10px; place-items: center; color: #fff; }
+        .audio-icon { font-size: 42px; }
+        .pdf-preview { min-height: 520px; }
+        .text-preview { padding: 14px; font-family: 'SFMono-Regular','Consolas',monospace; white-space: pre-wrap; overflow: auto; }
+        .generic-preview { display: grid; place-items: center; color: #94a3b8; font-size: 18px; }
+        .file-info-panel {
+          background: var(--surface);
+          border-radius: var(--radius);
+          box-shadow: var(--shadow);
+          padding: 18px;
+          display: grid;
+          gap: 14px;
+          height: fit-content;
+        }
+        .info-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(160px,1fr)); gap: 10px; }
+        .info-item { background: var(--surface-2); border-radius: 12px; padding: 10px 12px; }
+        .info-label { display: block; color: var(--muted); font-size: 12px; }
+        .info-value { font-weight: 700; word-break: break-word; overflow-wrap: anywhere; }
+        .action-buttons { display: flex; gap: 10px; }
+        .btn-primary { display: inline-flex; align-items: center; gap: 8px; padding: 12px 14px; border-radius: 12px; background: var(--primary); color: #fff; font-weight: 700; text-decoration: none; box-shadow: 0 10px 20px rgba(103,80,164,0.28); }
+        .chip-row { display: flex; gap: 10px; flex-wrap: wrap; }
+        .chip {
+          display: inline-flex; align-items: center; gap: 6px;
+          padding: 10px 12px; border-radius: 999px;
+          background: #eef0f7; color: #1f1f1f; font-weight: 700;
+          border: 1px solid #e0e3eb; cursor: pointer; text-decoration: none;
+          transition: transform 100ms ease, box-shadow 120ms ease;
+        }
+        .chip:hover { transform: translateY(-1px); box-shadow: 0 10px 20px rgba(31,41,55,0.12); }
+        .chip.danger { background: #ffe9e9; color: #b71c1c; border-color: #f5c2c0; }
+        .chip.primary { background: rgba(103,80,164,0.12); color: #4b3b8f; border-color: rgba(103,80,164,0.24); }
+        @media (max-width: 960px) {
+          .viewer-container { grid-template-columns: 1fr; }
+          .preview-section { min-height: 320px; }
+          .navbar-title { max-width: 70vw; }
+        }
+    """
+
+    private fun getBrowserStyles(): String = """
+        :root {
+          --bg: #f5f7fb;
+          --surface: #ffffff;
+          --surface-2: #f7f8fe;
+          --primary: #6750a4;
+          --text: #1f1f1f;
+          --muted: #5f6368;
+          --border: #e7e9f0;
+          --shadow: 0 14px 28px rgba(31,41,55,0.1);
+          --radius: 16px;
+          font-family: 'Inter','Segoe UI',system-ui,-apple-system,sans-serif;
+        }
+        * { box-sizing: border-box; }
+        body { margin: 0; background: var(--bg); color: var(--text); }
+        a { color: inherit; text-decoration: none; }
+        nav.navbar {
+          position: sticky;
+          top: 0;
+          display: flex;
+          align-items: center;
+          gap: 14px;
+          justify-content: space-between;
+          padding: 14px 18px;
+          background: rgba(255,255,255,0.94);
+          backdrop-filter: blur(12px);
+          border-bottom: 1px solid var(--border);
+          z-index: 12;
+        }
+        .navbar-left { display: flex; align-items: center; gap: 10px; }
+        .navbar-brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: 16px; padding: 8px 10px; border-radius: 12px; background: #eef0f7; }
+        .brand-icon { font-size: 18px; }
+        .search-box { display: inline-flex; align-items: center; gap: 8px; background: #eef0f7; border-radius: 14px; padding: 8px 12px; min-width: 220px; }
+        .search-input { border: none; background: transparent; outline: none; font-size: 14px; width: 100%; }
+        .view-toggle { font-size: 18px; padding: 8px; border-radius: 12px; background: #eef0f7; }
+        .status-pill { display: inline-flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 999px; background: #e8f5e9; color: #1b5e20; font-weight: 600; }
+        .status-dot { width: 10px; height: 10px; border-radius: 50%; background: #4caf50; display: inline-block; }
+        .container { max-width: 1080px; margin: 0 auto; padding: 18px; display: grid; gap: 14px; }
+        .header { display: flex; flex-direction: column; gap: 6px; }
+        .breadcrumbs { display: flex; align-items: center; gap: 6px; color: var(--muted); flex-wrap: wrap; font-size: 13px; }
+        .breadcrumbs a { color: var(--primary); font-weight: 600; }
+        .toolbar { display: flex; justify-content: flex-end; }
+        .view-switch { display: inline-flex; background: #eef0f7; border-radius: 12px; overflow: hidden; }
+        .view-switch a { padding: 8px 12px; font-weight: 700; color: var(--muted); }
+        .view-switch a.active { background: var(--primary); color: #fff; }
+        .file-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(180px,1fr)); gap: 14px; }
+        .file-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; box-shadow: var(--shadow); transition: transform 120ms ease, box-shadow 120ms ease; }
+        .file-card:hover { transform: translateY(-2px); box-shadow: 0 16px 32px rgba(31,41,55,0.14); }
+        .file-icon { font-size: 28px; }
+        .thumb { width: 100%; height: 120px; object-fit: cover; border-radius: 12px; background: #eef0f7; display: block; }
+        .thumb-inline { width: 42px; height: 42px; margin-right: 8px; vertical-align: middle; border-radius: 8px; object-fit: cover; }
+        .file-name { margin-top: 8px; font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .file-meta { color: var(--muted); font-size: 13px; }
+        table.file-table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
+        table.file-table th, table.file-table td { padding: 12px 14px; text-align: left; }
+        table.file-table th { background: #eef0f7; color: var(--muted); font-weight: 700; font-size: 13px; }
+        table.file-table tbody tr { border-bottom: 1px solid var(--border); }
+        table.file-table tbody tr:hover { background: #f5f7fb; }
+        .empty-state { display: grid; place-items: center; padding: 48px; gap: 10px; background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); color: var(--muted); }
+        .empty-icon { font-size: 36px; }
+        #noResults { display: none; align-items: center; justify-content: center; gap: 10px; padding: 18px; border-radius: 12px; background: #fff3cd; color: #8a6d3b; border: 1px solid #f1e0a3; font-weight: 600; }
+        @media (max-width: 900px) {
+          nav.navbar { flex-wrap: wrap; gap: 8px; }
+          .search-box { width: 100%; }
+          .container { padding: 12px; }
+          table.file-table th:nth-child(3), table.file-table td:nth-child(3) { display: none; }
+        }
+        @media (max-width: 600px) {
+          .file-grid { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+          .navbar-right { width: 100%; display: flex; gap: 8px; justify-content: flex-end; }
+        }
+    """
+
+    private fun getBrowserScripts(): String = """
+        function filterFiles() {
+          const input = document.getElementById('searchInput');
+          const query = (input ? input.value : '').toLowerCase();
+          const cards = document.querySelectorAll('.file-card');
+          const rows = document.querySelectorAll('.file-table tbody tr');
+          let visible = 0;
+          cards.forEach(card => {
+            const text = card.innerText.toLowerCase();
+            const show = text.includes(query);
+            card.style.display = show ? '' : 'none';
+            if (show) visible++;
+          });
+          rows.forEach(row => {
+            const nameCell = row.querySelector('td');
+            const text = nameCell ? nameCell.innerText.toLowerCase() : '';
+            const show = text.includes(query);
+            row.style.display = show ? '' : 'none';
+            if (show) visible++;
+          });
+          const msg = document.getElementById('noResults');
+          if (msg) msg.style.display = visible === 0 ? 'flex' : 'none';
+        }
+        document.addEventListener('DOMContentLoaded', () => {
+          const input = document.getElementById('searchInput');
+          if (input) input.addEventListener('keyup', () => filterFiles());
+          filterFiles();
+        });
+    """
 
     @Suppress("UnusedReceiverParameter")
     private fun BODY.renderModals() {
         // No-op
     }
+
+    private fun isImageExtension(ext: String): Boolean {
+        return ext.lowercase() in setOf("jpg", "jpeg", "png", "gif", "webp", "bmp")
+    }
+
+    private fun generateThumbnail(file: File, maxSize: Int = 320): ByteArray? {
+        return try {
+            val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(file.absolutePath, opts)
+            var sample = 1
+            while (opts.outWidth / sample > maxSize || opts.outHeight / sample > maxSize) sample *= 2
+            val decodeOpts = BitmapFactory.Options().apply { inSampleSize = sample }
+            val bitmap = BitmapFactory.decodeFile(file.absolutePath, decodeOpts) ?: return null
+            val ratio =
+                minOf(maxSize.toFloat() / bitmap.width, maxSize.toFloat() / bitmap.height, 1f)
+            val targetW = (bitmap.width * ratio).toInt().coerceAtLeast(1)
+            val targetH = (bitmap.height * ratio).toInt().coerceAtLeast(1)
+            val scaled = Bitmap.createScaledBitmap(bitmap, targetW, targetH, true)
+            val baos = ByteArrayOutputStream()
+            scaled.compress(Bitmap.CompressFormat.JPEG, 82, baos)
+            baos.toByteArray().also {
+                if (scaled != bitmap) scaled.recycle()
+                bitmap.recycle()
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun getViewerScripts(path: String): String = """
+        let dropdownMenu;
+        let menuBtn;
+        function setMenuState(open) {
+          if (!dropdownMenu || !menuBtn) return;
+          dropdownMenu.classList.toggle('open', open);
+          menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        }
+        function toggleMenu(event) {
+          if (event) event.stopPropagation();
+          if (!dropdownMenu) return;
+          const isOpen = dropdownMenu.classList.contains('open');
+          setMenuState(!isOpen);
+        }
+        function closeMenu() {
+          setMenuState(false);
+        }
+        document.addEventListener('DOMContentLoaded', () => {
+          dropdownMenu = document.getElementById('dropdownMenu');
+          menuBtn = document.getElementById('menuBtn');
+          document.addEventListener('click', (evt) => {
+            if (!dropdownMenu || !menuBtn) return;
+            if (!dropdownMenu.contains(evt.target) && !menuBtn.contains(evt.target)) closeMenu();
+          });
+          document.addEventListener('keydown', (evt) => {
+            if (evt.key === 'Escape') closeMenu();
+          });
+        });
+        async function renameFile(currentPath) {
+          const newName = prompt('Nuevo nombre para:\n' + currentPath.split('/').pop());
+          if (!newName) return;
+          const form = new FormData();
+          form.append('path', currentPath);
+          form.append('newName', newName);
+          const resp = await fetch('/api/rename', { method: 'POST', body: form });
+          if (resp.ok) { location.reload(); } else { alert('No se pudo renombrar'); }
+        }
+        async function deleteFile(currentPath) {
+          if (!confirm('¿Eliminar este archivo?')) return;
+          const form = new FormData();
+          form.append('path', currentPath);
+          const resp = await fetch('/api/delete', { method: 'POST', body: form });
+          if (resp.ok) { window.location.href = '/browse?path=' + encodeURIComponent(currentPath.substring(0, currentPath.lastIndexOf('/'))); }
+          else { alert('No se pudo eliminar'); }
+        }
+    """
 }
