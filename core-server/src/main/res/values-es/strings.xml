@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="server_app_name">OmniFlow Files</string>
+    <string name="server_tagline">Gestor de archivos multi-dispositivo</string>
+    <string name="server_feature_explore">Explora</string>
+    <string name="server_feature_download">Descarga</string>
+    <string name="server_feature_secure">Seguro</string>
+    <string name="server_button_explore_files">Explorar archivos</string>
+    <string name="server_device_connected_from">Conectado desde</string>
+    <string name="server_button_back">Volver</string>
+    <string name="server_menu_download">Descargar</string>
+    <string name="server_menu_rename">Renombrar</string>
+    <string name="server_menu_delete">Eliminar</string>
+    <string name="server_section_info">Información</string>
+    <string name="server_label_name">Nombre</string>
+    <string name="server_label_size">Tamaño</string>
+    <string name="server_label_type">Tipo</string>
+    <string name="server_label_modified">Modificado</string>
+    <string name="server_label_folder">Carpeta</string>
+    <string name="server_button_download">Descargar</string>
+    <string name="server_text_loading">Cargando...</string>
+    <string name="server_text_no_preview">Vista previa no disponible</string>
+    <string name="server_search_placeholder">Buscar...</string>
+    <string name="server_breadcrumb_home">Inicio</string>
+    <string name="server_empty_title">Vacío</string>
+    <string name="server_empty_description">No hay archivos en esta carpeta.</string>
+    <string name="server_prompt_rename">Nuevo nombre para:</string>
+    <string name="server_error_rename">No se pudo renombrar</string>
+    <string name="server_confirm_delete">¿Eliminar este archivo?</string>
+    <string name="server_error_delete">No se pudo eliminar</string>
+    <string name="server_unknown_type">Desconocido</string>
+    <string name="server_header_root">Archivos</string>
+    <string name="server_table_header_name">Nombre</string>
+    <string name="server_table_header_type">Tipo</string>
+    <string name="server_table_header_size">Tamaño</string>
+    <string name="server_viewer_title_format">%1$s - %2$s</string>
+    <string name="server_browser_title_format">%1$s - %2$s</string>
+    <string name="server_footer_format">%1$s v%2$s</string>
+</resources>

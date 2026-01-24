@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="server_app_name">OmniFlow Files</string>
+    <string name="server_tagline">Multi-device File Manager</string>
+    <string name="server_feature_explore">Explore</string>
+    <string name="server_feature_download">Download</string>
+    <string name="server_feature_secure">Secure</string>
+    <string name="server_button_explore_files">Browse Files</string>
+    <string name="server_device_connected_from">Connected from</string>
+    <string name="server_button_back">Back</string>
+    <string name="server_menu_download">Download</string>
+    <string name="server_menu_rename">Rename</string>
+    <string name="server_menu_delete">Delete</string>
+    <string name="server_section_info">Information</string>
+    <string name="server_label_name">Name</string>
+    <string name="server_label_size">Size</string>
+    <string name="server_label_type">Type</string>
+    <string name="server_label_modified">Modified</string>
+    <string name="server_label_folder">Folder</string>
+    <string name="server_button_download">Download</string>
+    <string name="server_text_loading">Loading...</string>
+    <string name="server_text_no_preview">Preview not available</string>
+    <string name="server_search_placeholder">Search...</string>
+    <string name="server_breadcrumb_home">Home</string>
+    <string name="server_empty_title">Empty</string>
+    <string name="server_empty_description">This folder is empty.</string>
+    <string name="server_prompt_rename">New name for:</string>
+    <string name="server_error_rename">Unable to rename</string>
+    <string name="server_confirm_delete">Delete this file?</string>
+    <string name="server_error_delete">Unable to delete</string>
+    <string name="server_unknown_type">Unknown</string>
+    <string name="server_header_root">Files</string>
+    <string name="server_table_header_name">Name</string>
+    <string name="server_table_header_type">Type</string>
+    <string name="server_table_header_size">Size</string>
+    <string name="server_viewer_title_format">%1$s - %2$s</string>
+    <string name="server_browser_title_format">%1$s - %2$s</string>
+    <string name="server_footer_format">%1$s v%2$s</string>
+</resources>
