@@ -19,12 +19,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.VideoLibrary
@@ -54,16 +57,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dall.app.omniflow.automotive.R
+import dall.app.omniflow.automotive.ui.screens.AutomotiveAboutScreen
+import dall.app.omniflow.automotive.ui.screens.AutomotiveFileExplorerScreen
+import dall.app.omniflow.automotive.ui.screens.AutomotiveHomeScreen
+import dall.app.omniflow.automotive.ui.screens.AutomotiveMediaLibraryScreen
+import dall.app.omniflow.automotive.ui.screens.AutomotiveServerScreen
 import dall.app.omniflow.core.model.ServerState
 import dall.app.omniflow.core.utils.StorageUtils
 import dall.app.omniflow.core.viewmodel.LocalFileViewModel
 import dall.app.omniflow.core.viewmodel.ServerViewModel
-import dall.app.omniflow.automotive.ui.screens.AutomotiveAboutScreen
-import dall.app.omniflow.automotive.ui.screens.AutomotiveFileExplorerScreen
-import dall.app.omniflow.automotive.ui.screens.AutomotiveMediaLibraryScreen
-import dall.app.omniflow.automotive.ui.screens.AutomotiveServerScreen
 
-private enum class AutoSection { EXPLORER, IMAGES, VIDEOS, DOCUMENTS, SERVER, ABOUT }
+private enum class AutoSection { HOME, EXPLORER, IMAGES, VIDEOS, DOCUMENTS, SERVER, ABOUT }
 
 /**
  * Pantalla principal para ANDROID AUTOMOTIVE OS.
@@ -78,7 +82,7 @@ fun AutomotiveMainScreen(
     val serverState by serverViewModel.serverState.collectAsState()
     val isServerRunning = serverState is ServerState.Running
 
-    var selectedSection by rememberSaveable { mutableStateOf(AutoSection.EXPLORER) }
+    var selectedSection by rememberSaveable { mutableStateOf(AutoSection.HOME) }
 
     Row(
         modifier = Modifier
@@ -104,24 +108,32 @@ fun AutomotiveMainScreen(
                 label = "autoContent"
             ) { section ->
                 when (section) {
+                    AutoSection.HOME -> AutomotiveHomeScreen(
+                        serverViewModel = serverViewModel,
+                        onNavigateToExplorer = { selectedSection = AutoSection.EXPLORER },
+                        onNavigateToImages = { selectedSection = AutoSection.IMAGES },
+                        onNavigateToVideos = { selectedSection = AutoSection.VIDEOS },
+                        onNavigateToDocuments = { selectedSection = AutoSection.DOCUMENTS },
+                        onNavigateToServer = { selectedSection = AutoSection.SERVER }
+                    )
                     AutoSection.EXPLORER -> AutomotiveFileExplorerScreen(viewModel = fileViewModel)
                     AutoSection.IMAGES -> AutomotiveMediaLibraryScreen(
                         viewModel = fileViewModel,
-                        title = "Imágenes",
+                        title = stringResource(R.string.nav_images),
                         extensions = StorageUtils.Extensions.IMAGES
                     )
                     AutoSection.VIDEOS -> AutomotiveMediaLibraryScreen(
                         viewModel = fileViewModel,
-                        title = "Videos",
+                        title = stringResource(R.string.nav_videos),
                         extensions = StorageUtils.Extensions.VIDEOS
                     )
                     AutoSection.DOCUMENTS -> AutomotiveMediaLibraryScreen(
                         viewModel = fileViewModel,
-                        title = "Documentos",
+                        title = stringResource(R.string.nav_documents),
                         extensions = StorageUtils.Extensions.DOCUMENTS
                     )
                     AutoSection.SERVER -> AutomotiveServerScreen(viewModel = serverViewModel)
-                    AutoSection.ABOUT -> AutomotiveAboutScreen(onBack = { selectedSection = AutoSection.EXPLORER })
+                    AutoSection.ABOUT -> AutomotiveAboutScreen(onBack = { selectedSection = AutoSection.HOME })
                 }
             }
         }
@@ -143,11 +155,12 @@ private fun NavigationPanel(
     modifier: Modifier = Modifier
 ) {
     val items = listOf(
-        NavItem(AutoSection.EXPLORER, "Explorador", Icons.Default.Folder),
-        NavItem(AutoSection.IMAGES, "Imágenes", Icons.Default.Image),
-        NavItem(AutoSection.VIDEOS, "Videos", Icons.Default.VideoLibrary),
-        NavItem(AutoSection.DOCUMENTS, "Documentos", Icons.Default.Description),
-        NavItem(AutoSection.SERVER, "Servidor", Icons.Default.Cloud, showIndicator = isServerRunning),
+        NavItem(AutoSection.HOME, stringResource(R.string.nav_home), Icons.Default.Home),
+        NavItem(AutoSection.EXPLORER, stringResource(R.string.nav_explorer), Icons.Default.Folder),
+        NavItem(AutoSection.IMAGES, stringResource(R.string.nav_images), Icons.Default.Image),
+        NavItem(AutoSection.VIDEOS, stringResource(R.string.nav_videos), Icons.Default.VideoLibrary),
+        NavItem(AutoSection.DOCUMENTS, stringResource(R.string.nav_documents), Icons.Default.Description),
+        NavItem(AutoSection.SERVER, stringResource(R.string.nav_server), Icons.Default.Cloud, showIndicator = isServerRunning),
         NavItem(AutoSection.ABOUT, stringResource(R.string.nav_about), Icons.Default.Info)
     )
 
@@ -155,11 +168,12 @@ private fun NavigationPanel(
         modifier = modifier
             .fillMaxHeight()
             .background(MaterialTheme.colorScheme.surfaceVariant)
+            .verticalScroll(rememberScrollState())
             .padding(vertical = 24.dp, horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(
-            text = "OmniFlow Files",
+            text = stringResource(R.string.app_name),
             color = MaterialTheme.colorScheme.primary,
             fontWeight = FontWeight.Bold,
             fontSize = 26.sp,

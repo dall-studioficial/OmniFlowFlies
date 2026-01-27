@@ -1,0 +1,73 @@
+package dall.app.omniflow.automotive.ui.components
+
+import android.graphics.Bitmap
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.core.graphics.createBitmap
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.EncodeHintType
+import com.google.zxing.qrcode.QRCodeWriter
+
+private fun generateQrCode(content: String, size: Int = 512): Bitmap? {
+    return try {
+        val hints = hashMapOf<EncodeHintType, Any>(
+            EncodeHintType.MARGIN to 1,
+            EncodeHintType.CHARACTER_SET to "UTF-8"
+        )
+        val writer = QRCodeWriter()
+        val bitMatrix = writer.encode(content, BarcodeFormat.QR_CODE, size, size, hints)
+        val bitmap = createBitmap(bitMatrix.width, bitMatrix.height, Bitmap.Config.RGB_565)
+        for (x in 0 until bitMatrix.width) {
+            for (y in 0 until bitMatrix.height) {
+                bitmap.setPixel(
+                    x,
+                    y,
+                    if (bitMatrix.get(x, y)) android.graphics.Color.BLACK else android.graphics.Color.WHITE
+                )
+            }
+        }
+        bitmap
+    } catch (_: Exception) {
+        null
+    }
+}
+
+@Composable
+fun QrCodeImage(
+    content: String,
+    modifier: Modifier = Modifier,
+    size: Dp = 220.dp,
+    backgroundColor: Color = Color.White
+) {
+    val qrBitmap = remember(content) { generateQrCode(content) }
+
+    Box(
+        modifier = modifier
+            .size(size)
+            .clip(RoundedCornerShape(24.dp))
+            .background(backgroundColor)
+            .padding(16.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        qrBitmap?.let { bitmap ->
+            Image(
+                bitmap = bitmap.asImageBitmap(),
+                contentDescription = "Código QR para $content",
+                modifier = Modifier.size(size - 32.dp)
+            )
+        }
+    }
+}

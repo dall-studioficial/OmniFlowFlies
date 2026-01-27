@@ -30,6 +30,16 @@
 -keep class dall.app.omniflow.** { *; }
 -keep class dall.app.omniflow.core.viewmodel.ServerViewModel { *; }
 
+# --- REGLAS ESPECÍFICAS PARA EL SERVIDOR HTTP ---
+# Evitar que se eliminen las funciones que generan el CSS y JS del servidor
+-keepclassmembers class dall.app.omniflow.core.server.EmbeddedServer {
+    private java.lang.String get*Styles();
+    private java.lang.String get*Scripts();
+}
+
+# Mantener los nombres de los campos en los modelos para la serialización JSON (Web API)
+-keepclassmembers class dall.app.omniflow.core.model.** { *; }
+# -----------------------------------------------
 
 # ZXing para QR
 -keep class com.google.zxing.** { *; }
