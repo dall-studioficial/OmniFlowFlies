@@ -59,6 +59,18 @@ fun WearAboutScreen(onClose: () -> Unit) {
             color = Color.White.copy(alpha = 0.7f),
             modifier = Modifier.padding(top = 4.dp)
         )
+        Text(
+            text = stringResource(R.string.about_developer),
+            style = MaterialTheme.typography.caption1,
+            color = Color.White.copy(alpha = 0.7f),
+            modifier = Modifier.padding(top = 6.dp)
+        )
+        Text(
+            text = stringResource(R.string.about_contact),
+            style = MaterialTheme.typography.caption1,
+            color = Color.White.copy(alpha = 0.7f),
+            modifier = Modifier.padding(top = 2.dp)
+        )
         Button(onClick = onClose, modifier = Modifier.padding(top = 12.dp)) {
             Text(text = stringResource(R.string.action_close))
         }

@@ -40,6 +40,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     packaging {
@@ -61,6 +62,9 @@ dependencies {
     // ===== MÓDULO CORE =====
     implementation(project(":core"))
     implementation(project(":core-server"))
+
+    // ===== INICIALIZADOR DE TIMBER =====
+    implementation(libs.androidx.startup)
 
     // ===== CORE ANDROID =====
     implementation(libs.androidx.core.ktx)

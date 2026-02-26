@@ -6,6 +6,7 @@ import android.webkit.MimeTypeMap
 import dall.app.omniflow.core.model.DirectoryResponse
 import dall.app.omniflow.core.model.FileItem
 import java.io.File
+import java.io.InputStream
 
 /**
  * Gestor del sistema de archivos.
@@ -24,11 +25,7 @@ class FileSystemManager(private val context: Context) {
      * @return DirectoryResponse con la lista de archivos
      */
     fun listDirectory(path: String = ""): DirectoryResponse {
-        val targetDir = if (path.isEmpty()) {
-            rootDirectory
-        } else {
-            File(rootDirectory, path)
-        }
+        val targetDir = getSafeFile(path)
 
         // Validar que el directorio está dentro del almacenamiento permitido
         if (!isPathSafe(targetDir)) {
@@ -62,7 +59,7 @@ class FileSystemManager(private val context: Context) {
      * Obtiene información de un archivo específico.
      */
     fun getFileInfo(path: String): FileItem? {
-        val file = File(rootDirectory, path)
+        val file = getSafeFile(path)
         return if (file.exists() && isPathSafe(file)) {
             file.toFileItem()
         } else null
@@ -72,7 +69,7 @@ class FileSystemManager(private val context: Context) {
      * Lee el contenido de un archivo como bytes.
      */
     fun readFile(path: String): ByteArray? {
-        val file = File(rootDirectory, path)
+        val file = getSafeFile(path)
         return if (file.exists() && file.isFile && isPathSafe(file)) {
             try {
                 file.readBytes()
@@ -86,7 +83,7 @@ class FileSystemManager(private val context: Context) {
      * Obtiene el archivo físico para streaming.
      */
     fun getFile(path: String): File? {
-        val file = File(rootDirectory, path)
+        val file = getSafeFile(path)
         return if (file.exists() && file.isFile && isPathSafe(file)) {
             file
         } else null
@@ -94,26 +91,20 @@ class FileSystemManager(private val context: Context) {
 
     /**
      * Renombra un archivo o carpeta.
-     *
-     * @param path Ruta del archivo actual
-     * @param newName Nuevo nombre para el archivo
-     * @return FileItem actualizado si fue exitoso, null si falló
      */
     fun renameFile(path: String, newName: String): FileItem? {
-        val file = File(rootDirectory, path)
+        val file = getSafeFile(path)
 
         if (!file.exists() || !isPathSafe(file)) {
             return null
         }
 
-        // Validar nombre nuevo
         if (newName.isBlank() || newName.contains("/") || newName.contains("\\")) {
             return null
         }
 
         val newFile = File(file.parentFile, newName)
 
-        // Verificar que no exista un archivo con ese nombre
         if (newFile.exists()) {
             return null
         }
@@ -130,19 +121,15 @@ class FileSystemManager(private val context: Context) {
     }
 
     /**
-     * Elimina un archivo o carpeta (recursivamente si es directorio).
-     *
-     * @param path Ruta del archivo a eliminar
-     * @return true si se eliminó correctamente, false si falló
+     * Elimina un archivo o carpeta.
      */
     fun deleteFile(path: String): Boolean {
-        val file = File(rootDirectory, path)
+        val file = getSafeFile(path)
 
         if (!file.exists() || !isPathSafe(file)) {
             return false
         }
 
-        // Prevenir eliminar el directorio raíz
         if (file.canonicalPath == rootDirectory.canonicalPath) {
             return false
         }
@@ -160,11 +147,6 @@ class FileSystemManager(private val context: Context) {
 
     /**
      * Busca carpetas que contienen archivos con extensiones específicas.
-     * Por ejemplo, buscar carpetas con imágenes.
-     * 
-     * @param extensions Lista de extensiones a buscar (ej: ["jpg", "png"])
-     * @param maxDepth Profundidad máxima de búsqueda (para evitar búsquedas muy largas)
-     * @return Lista de carpetas que contienen archivos con esas extensiones
      */
     fun findFoldersWithExtensions(extensions: List<String>, maxDepth: Int = 3): List<FileItem> {
         val foldersWithContent = mutableSetOf<File>()
@@ -190,17 +172,14 @@ class FileSystemManager(private val context: Context) {
                     }
                 }
                 
-                // Si esta carpeta tiene archivos del tipo buscado, agregarla
                 if (hasMatchingFiles) {
                     foldersWithContent.add(directory)
                 }
                 
-                // Buscar en subcarpetas
                 subfolders.forEach { subfolder ->
                     searchRecursive(subfolder, currentDepth + 1)
                 }
             } catch (e: Exception) {
-                // Ignorar errores de permisos
             }
         }
         
@@ -213,7 +192,6 @@ class FileSystemManager(private val context: Context) {
 
     /**
      * Busca y devuelve TODOS los archivos con las extensiones especificadas.
-     * A diferencia de findFoldersWithExtensions, esto devuelve archivos directamente, no carpetas.
      */
     fun findAllFilesByExtensions(extensions: List<String>, maxDepth: Int = 6): List<FileItem> {
         val matchingFiles = mutableListOf<File>()
@@ -236,7 +214,6 @@ class FileSystemManager(private val context: Context) {
                     }
                 }
             } catch (e: Exception) {
-                // Ignorar errores de permisos
             }
         }
         
@@ -248,20 +225,12 @@ class FileSystemManager(private val context: Context) {
     }
 
     /**
-     * Busca archivos por nombre en un directorio específico de forma recursiva.
-     * @param path Ruta del directorio donde buscar (vacío = raíz)
-     * @param query Texto a buscar en el nombre del archivo (case-insensitive)
-     * @param maxDepth Profundidad máxima de búsqueda
-     * @return Lista de archivos que coinciden con la búsqueda
+     * Busca archivos por nombre.
      */
     fun searchFilesByName(path: String = "", query: String, maxDepth: Int = 6): List<FileItem> {
         if (query.isBlank()) return emptyList()
         
-        val startDirectory = if (path.isEmpty()) {
-            rootDirectory
-        } else {
-            File(path)
-        }
+        val startDirectory = getSafeFile(path)
         
         if (!startDirectory.exists() || !startDirectory.isDirectory) {
             return emptyList()
@@ -274,18 +243,14 @@ class FileSystemManager(private val context: Context) {
             
             try {
                 directory.listFiles()?.forEach { file ->
-                    // Buscar en el nombre del archivo (case-insensitive)
                     if (file.name.contains(query, ignoreCase = true)) {
                         matchingFiles.add(file)
                     }
-                    
-                    // Continuar buscando en subdirectorios
                     if (file.isDirectory && !file.name.startsWith(".")) {
                         searchRecursive(file, currentDepth + 1)
                     }
                 }
             } catch (e: Exception) {
-                // Ignorar errores de permisos
             }
         }
         
@@ -297,8 +262,7 @@ class FileSystemManager(private val context: Context) {
     }
 
     /**
-     * Lista directorios conocidos que suelen contener un tipo de contenido.
-     * Por ejemplo: DCIM y Pictures para imágenes.
+     * Lista directorios comunes.
      */
     fun listCommonMediaFolders(type: MediaType): List<FileItem> {
         val commonFolders = when (type) {
@@ -320,23 +284,14 @@ class FileSystemManager(private val context: Context) {
 
     /**
      * Crea una nueva carpeta.
-     *
-     * @param parentPath Ruta del directorio padre
-     * @param folderName Nombre de la nueva carpeta
-     * @return FileItem de la carpeta creada, null si falló
      */
     fun createFolder(parentPath: String, folderName: String): FileItem? {
-        val parentDir = if (parentPath.isEmpty()) {
-            rootDirectory
-        } else {
-            File(rootDirectory, parentPath)
-        }
+        val parentDir = getSafeFile(parentPath)
 
         if (!parentDir.exists() || !parentDir.isDirectory || !isPathSafe(parentDir)) {
             return null
         }
 
-        // Validar nombre
         if (folderName.isBlank() || folderName.contains("/") || folderName.contains("\\")) {
             return null
         }
@@ -358,13 +313,55 @@ class FileSystemManager(private val context: Context) {
         }
     }
 
+    sealed class SaveResult {
+        data class Success(val file: FileItem) : SaveResult()
+        data class Error(val reason: String) : SaveResult()
+    }
+
+    /** Guarda un archivo subido en el directorio indicado. */
+    fun saveFile(parentPath: String, originalName: String, inputStream: InputStream, overwrite: Boolean = false): SaveResult {
+        val targetDir = getSafeFile(parentPath)
+
+        if (!ensureDirectory(targetDir)) {
+            val errorReason = if (!isPathSafe(targetDir)) "Ruta no permitida" else "Sin acceso al directorio"
+            return SaveResult.Error(errorReason)
+        }
+
+        val safeName = sanitizeFileName(originalName) ?: return SaveResult.Error("Nombre de archivo inválido")
+
+        var destination = File(targetDir, safeName)
+        if (!overwrite && destination.exists()) {
+            destination = findAvailableName(destination)
+        }
+
+        if (!isPathSafe(destination)) return SaveResult.Error("Ruta de destino fuera del almacenamiento")
+
+        return try {
+            destination.outputStream().use { output ->
+                inputStream.copyTo(output)
+            }
+            SaveResult.Success(destination.toFileItem())
+        } catch (e: Exception) {
+            SaveResult.Error(e.message ?: "Error de escritura en disco")
+        }
+    }
+
+    /**
+     * Helper para obtener un File de forma segura evitando rutas absolutas accidentales.
+     */
+    private fun getSafeFile(path: String): File {
+        val cleanPath = path.trim().removePrefix("/").removePrefix("\\")
+        return if (cleanPath.isEmpty()) rootDirectory else File(rootDirectory, cleanPath)
+    }
+
     /**
      * Verifica que la ruta esté dentro del directorio permitido.
-     * Previene ataques de path traversal.
      */
     private fun isPathSafe(file: File): Boolean {
         return try {
-            file.canonicalPath.startsWith(rootDirectory.canonicalPath)
+            val rootPath = rootDirectory.canonicalPath
+            val filePath = file.canonicalPath
+            filePath == rootPath || filePath.startsWith(rootPath + File.separator)
         } catch (e: Exception) {
             false
         }
@@ -379,9 +376,36 @@ class FileSystemManager(private val context: Context) {
             .removePrefix(File.separator)
     }
 
-    /**
-     * Convierte un File a FileItem.
-     */
+    private fun ensureDirectory(dir: File): Boolean {
+        return try {
+            if (!dir.exists()) dir.mkdirs()
+            dir.exists() && dir.isDirectory && isPathSafe(dir)
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    private fun sanitizeFileName(name: String): String? {
+        val cleaned = name.substringAfterLast("/", name)
+            .substringAfterLast("\\", name)
+            .replace(Regex("""[\\/:*?"<>|]"""), "_")
+            .trim()
+        return if (cleaned.isBlank()) null else cleaned.take(255)
+    }
+
+    private fun findAvailableName(base: File): File {
+        val parent = base.parentFile
+        val name = base.nameWithoutExtension
+        val ext = base.extension.let { if (it.isNotEmpty()) ".${it}" else "" }
+        var counter = 1
+        var candidate = base
+        while (candidate.exists()) {
+            candidate = File(parent, "$name ($counter)$ext")
+            counter++
+        }
+        return candidate
+    }
+
     private fun File.toFileItem(): FileItem {
         return FileItem(
             name = name,
@@ -393,9 +417,6 @@ class FileSystemManager(private val context: Context) {
         )
     }
 
-    /**
-     * Obtiene el MIME type de un archivo basado en su extensión.
-     */
     private fun getMimeType(fileName: String): String? {
         val extension = fileName.substringAfterLast('.', "")
         return if (extension.isNotEmpty()) {
@@ -417,9 +438,6 @@ class FileSystemManager(private val context: Context) {
     }
 }
 
-/**
- * Tipos de contenido multimedia comunes.
- */
 enum class MediaType {
     IMAGES, VIDEOS, AUDIO, DOCUMENTS, DOWNLOADS
 }

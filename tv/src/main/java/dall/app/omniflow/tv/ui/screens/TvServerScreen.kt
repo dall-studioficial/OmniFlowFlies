@@ -5,26 +5,14 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -34,23 +22,22 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onKeyEvent
-import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.*
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dall.app.omniflow.core.model.ServerState
 import dall.app.omniflow.core.viewmodel.ServerViewModel
+import dall.app.omniflow.tv.R
 import dall.app.omniflow.tv.ui.components.QrCodeImage
 
 /**
- * Pantalla del servidor para Android TV.
- * Diseño elegante y compacto optimizado para pantallas grandes.
+ * Pantalla del servidor optimizada para Android TV.
+ * Diseño ultra compacto para aprovechar mejor el espacio y evitar elementos gigantes.
  */
 @Composable
 fun TvServerScreen(viewModel: ServerViewModel) {
@@ -60,14 +47,13 @@ fun TvServerScreen(viewModel: ServerViewModel) {
 
     val backgroundColor by animateColorAsState(
         targetValue = when (serverState) {
-            is ServerState.Running -> Color(0xFF0A1F15)
-            is ServerState.Error -> Color(0xFF1F0A0A)
-            else -> Color(0xFF12121F)
+            is ServerState.Running -> Color(0xFF060D0A)
+            is ServerState.Error -> Color(0xFF140707)
+            else -> Color(0xFF080810)
         },
         label = "bgColor"
     )
 
-    // Solicitar foco solo una vez cuando la pantalla aparece
     LaunchedEffect(Unit) {
         focusRequester.requestFocus()
     }
@@ -76,7 +62,7 @@ fun TvServerScreen(viewModel: ServerViewModel) {
         modifier = Modifier
             .fillMaxSize()
             .background(backgroundColor)
-            .padding(horizontal = 80.dp, vertical = 40.dp),
+            .padding(horizontal = 32.dp, vertical = 24.dp),
         contentAlignment = Alignment.Center
     ) {
         if (isRunning) {
@@ -102,113 +88,133 @@ private fun ServerActiveLayout(
     focusRequester: FocusRequester
 ) {
     Row(
-        modifier = Modifier.fillMaxSize(),
-        horizontalArrangement = Arrangement.spacedBy(60.dp, Alignment.CenterHorizontally),
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(40.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Panel izquierdo: QR Code
+        // Sección QR - Tamaño compacto
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.width(IntrinsicSize.Min)
         ) {
-            // Indicador de estado pequeño
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            Surface(
+                color = Color.White,
+                shape = RoundedCornerShape(12.dp),
+                shadowElevation = 8.dp
             ) {
+                Box(modifier = Modifier.padding(8.dp)) {
+                    QrCodeImage(
+                        content = serverState.url,
+                        size = 140.dp
+                    )
+                }
+            }
+            Text(
+                text = stringResource(R.string.server_scan_hint),
+                fontSize = 11.sp,
+                color = Color.White.copy(alpha = 0.5f),
+                fontWeight = FontWeight.Normal,
+                textAlign = TextAlign.Center
+            )
+        }
+
+        // Sección de Datos
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
-                        .size(12.dp)
-                        .background(Color(0xFF00FF88), CircleShape)
+                        .size(6.dp)
+                        .background(Color(0xFF00E676), CircleShape)
                 )
+                Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "ACTIVO",
-                    fontSize = 14.sp,
+                    text = stringResource(R.string.server_status_active),
+                    fontSize = 10.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF00FF88),
-                    letterSpacing = 2.sp
+                    color = Color(0xFF00E676),
+                    letterSpacing = 1.sp
                 )
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // QR Code compacto
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(Color.White.copy(alpha = 0.05f))
-                    .border(2.dp, Color(0xFF00FF88).copy(alpha = 0.5f), RoundedCornerShape(16.dp))
-                    .padding(12.dp)
-            ) {
-                QrCodeImage(
-                    content = serverState.url,
-                    size = 180.dp
-                )
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Text(
-                text = "Escanea para conectar",
-                fontSize = 13.sp,
-                color = Color.White.copy(alpha = 0.5f)
-            )
-        }
-
-        // Panel derecho: Info y controles
-        Column(
-            horizontalAlignment = Alignment.Start,
-            verticalArrangement = Arrangement.Center,
-            modifier = Modifier.width(380.dp)
-        ) {
-            // Título
-            Text(
-                text = "Servidor HTTP",
-                fontSize = 16.sp,
-                color = Color.White.copy(alpha = 0.5f),
-                letterSpacing = 1.sp
-            )
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            // URL grande
+            // URL principal - Compacta
             Text(
                 text = serverState.url,
-                fontSize = 28.sp,
+                fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
                 fontFamily = FontFamily.Monospace,
-                color = Color(0xFF00FF88)
+                color = Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
 
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // Info cards compactas
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                InfoChip(label = "Puerto", value = serverState.port.toString())
-                InfoChip(label = "IP", value = serverState.ipAddress)
+            // Info Items en una sola línea
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                InfoItem(
+                    label = stringResource(R.string.server_info_ip),
+                    value = serverState.ipAddress,
+                    modifier = Modifier.weight(1f)
+                )
+                InfoItem(
+                    label = stringResource(R.string.server_info_port_label),
+                    value = serverState.port.toString()
+                )
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // Instrucciones
             Text(
-                text = "Abre esta URL en cualquier navegador\nconectado a la misma red WiFi",
-                fontSize = 14.sp,
-                color = Color.White.copy(alpha = 0.6f),
-                lineHeight = 20.sp
+                text = stringResource(R.string.server_instructions).replace("\n", " "),
+                fontSize = 13.sp,
+                color = Color.White.copy(alpha = 0.5f),
+                lineHeight = 18.sp
             )
 
-            Spacer(modifier = Modifier.height(32.dp))
-
-            // Botón detener
             TvButton(
-                text = "⏹  Detener",
+                text = stringResource(R.string.server_stop_button),
                 onClick = onStopServer,
                 focusRequester = focusRequester,
-                backgroundColor = Color(0xFFE53935),
-                focusedColor = Color(0xFFFF5252)
+                backgroundColor = Color(0xFFC62828),
+                focusedColor = Color(0xFFE53935),
+                leadingIcon = Icons.Filled.Stop
             )
         }
+    }
+}
+
+@Composable
+private fun InfoItem(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(6.dp))
+            .background(Color.White.copy(alpha = 0.05f))
+            .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(6.dp))
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = "$label: ",
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Bold,
+            color = Color.White.copy(alpha = 0.3f)
+        )
+        Text(
+            text = value,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Medium,
+            fontFamily = FontFamily.Monospace,
+            color = Color.White,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
@@ -223,114 +229,61 @@ private fun ServerInactiveLayout(
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Icono con estado
-        val indicatorColor by animateColorAsState(
-            targetValue = when {
-                hasError -> Color(0xFFFF5252)
-                isLoading -> Color(0xFFFFAA00)
-                else -> Color(0xFF555577)
-            },
-            label = "indicator"
-        )
+        val accentColor = when {
+            hasError -> Color(0xFFFF5252)
+            isLoading -> Color(0xFFFFC107)
+            else -> Color(0xFF00C6FF)
+        }
 
         Box(
             modifier = Modifier
-                .size(80.dp)
-                .background(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            indicatorColor.copy(alpha = 0.3f),
-                            Color.Transparent
-                        )
-                    ),
-                    shape = CircleShape
-                ),
+                .size(60.dp)
+                .background(accentColor.copy(alpha = 0.1f), CircleShape),
             contentAlignment = Alignment.Center
         ) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
-                    .background(indicatorColor, CircleShape)
+                    .size(24.dp)
+                    .background(accentColor, CircleShape)
             )
         }
 
-        Spacer(modifier = Modifier.height(24.dp))
-
-        // Título
         Text(
-            text = "Servidor de Archivos",
-            fontSize = 32.sp,
+            text = stringResource(R.string.server_files_title),
+            fontSize = 24.sp,
             fontWeight = FontWeight.Bold,
-            color = Color(0xFF00D9FF)
+            color = Color.White
+        )
+
+        Text(
+            text = when (serverState) {
+                is ServerState.Starting -> stringResource(R.string.server_state_starting)
+                is ServerState.Stopping -> stringResource(R.string.server_state_stopping)
+                is ServerState.Error -> serverState.message
+                else -> stringResource(R.string.server_state_idle)
+            },
+            fontSize = 14.sp,
+            color = if (hasError) Color(0xFFFF5252) else Color.White.copy(alpha = 0.5f),
+            textAlign = TextAlign.Center
         )
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        // Subtítulo / Estado
-        Text(
-            text = when (serverState) {
-                is ServerState.Starting -> "Iniciando servidor..."
-                is ServerState.Stopping -> "Deteniendo..."
-                is ServerState.Error -> serverState.message
-                else -> "Comparte archivos con otros dispositivos"
-            },
-            fontSize = 16.sp,
-            color = if (hasError) Color(0xFFFF5252) else Color.White.copy(alpha = 0.6f)
-        )
-
-        Spacer(modifier = Modifier.height(40.dp))
-
-        // Botón iniciar
         TvButton(
-            text = if (isLoading) "⏳  Iniciando..." else "▶  Iniciar Servidor",
+            text = if (isLoading) stringResource(R.string.server_button_starting) else stringResource(R.string.server_button_start),
             onClick = onStartServer,
             enabled = !isLoading,
             focusRequester = focusRequester,
-            backgroundColor = Color(0xFF00D9FF),
-            focusedColor = Color(0xFF00EEFF),
-            textColor = Color(0xFF0A0A15)
-        )
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        // Hint de navegación
-        Text(
-            text = "Presiona OK para iniciar",
-            fontSize = 13.sp,
-            color = Color.White.copy(alpha = 0.3f)
+            backgroundColor = accentColor,
+            focusedColor = if (hasError) Color(0xFFFF8A80) else Color(0xFF40D8FF),
+            textColor = if (isLoading || hasError) Color.White else Color(0xFF0A0D12),
+            leadingIcon = if (isLoading) null else Icons.Filled.PlayArrow
         )
     }
 }
 
-@Composable
-private fun InfoChip(label: String, value: String) {
-    Column(
-        modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(Color.White.copy(alpha = 0.05f))
-            .padding(horizontal = 16.dp, vertical = 10.dp)
-    ) {
-        Text(
-            text = label.uppercase(),
-            fontSize = 10.sp,
-            color = Color.White.copy(alpha = 0.4f),
-            letterSpacing = 1.sp
-        )
-        Text(
-            text = value,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.SemiBold,
-            fontFamily = FontFamily.Monospace,
-            color = Color.White
-        )
-    }
-}
-
-/**
- * Botón elegante para TV con estados de foco visuales.
- */
 @Composable
 private fun TvButton(
     text: String,
@@ -339,32 +292,18 @@ private fun TvButton(
     backgroundColor: Color,
     focusedColor: Color,
     textColor: Color = Color.White,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    leadingIcon: androidx.compose.ui.graphics.vector.ImageVector? = null
 ) {
     var isFocused by remember { mutableStateOf(false) }
 
-    val bgColor by animateColorAsState(
-        targetValue = when {
-            !enabled -> backgroundColor.copy(alpha = 0.4f)
-            isFocused -> focusedColor
-            else -> backgroundColor
-        },
+    val currentBgColor by animateColorAsState(
+        targetValue = if (isFocused) focusedColor else backgroundColor,
         label = "bg"
-    )
-
-    val scale by animateFloatAsState(
-        targetValue = if (isFocused) 1.02f else 1f,
-        label = "scale"
-    )
-
-    val borderWidth by animateFloatAsState(
-        targetValue = if (isFocused) 3f else 0f,
-        label = "border"
     )
 
     Box(
         modifier = Modifier
-            .scale(scale)
             .focusRequester(focusRequester)
             .onFocusChanged { isFocused = it.isFocused }
             .focusable(enabled = enabled)
@@ -376,21 +315,33 @@ private fun TvButton(
                     true
                 } else false
             }
-            .clip(RoundedCornerShape(12.dp))
-            .background(bgColor)
-            .border(
-                width = borderWidth.dp,
-                color = Color.White,
-                shape = RoundedCornerShape(12.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(if (enabled) currentBgColor else currentBgColor.copy(alpha = 0.3f))
+            .then(
+                if (isFocused) Modifier.border(2.dp, Color.White, RoundedCornerShape(8.dp))
+                else Modifier
             )
-            .padding(horizontal = 32.dp, vertical = 16.dp),
+            .padding(horizontal = 20.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = text,
-            fontSize = 18.sp,
-            fontWeight = FontWeight.Bold,
-            color = if (enabled) textColor else textColor.copy(alpha = 0.5f)
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            if (leadingIcon != null) {
+                Icon(
+                    imageVector = leadingIcon,
+                    contentDescription = null,
+                    tint = textColor,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+            Text(
+                text = text,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                color = textColor
+            )
+        }
     }
 }

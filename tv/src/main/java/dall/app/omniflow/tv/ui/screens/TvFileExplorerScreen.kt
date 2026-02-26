@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -50,6 +51,7 @@ import dall.app.omniflow.core.model.FileItem
 import dall.app.omniflow.core.model.isImage
 import dall.app.omniflow.core.viewmodel.FileExplorerState
 import dall.app.omniflow.core.viewmodel.LocalFileViewModel
+import dall.app.omniflow.tv.R
 import dall.app.omniflow.tv.ui.components.TvImageViewer
 
 /**
@@ -181,7 +183,7 @@ private fun TvBreadcrumbHeader(
 
         // Contador de items
         Text(
-            text = "Use ◀ ▶ ▲ ▼ para navegar",
+            text = stringResource(R.string.explorer_navigation_hint),
             fontSize = 16.sp,
             color = Color.White.copy(alpha = 0.4f)
         )
@@ -258,7 +260,7 @@ private fun TvFileCard(
 
             // Tamaño o tipo
             Text(
-                text = if (item.isDirectory) "Carpeta" else item.formattedSize,
+                text = if (item.isDirectory) stringResource(R.string.explorer_folder) else item.formattedSize,
                 fontSize = 13.sp,
                 color = Color.White.copy(alpha = 0.5f)
             )
@@ -280,7 +282,7 @@ private fun TvLoadingContent() {
             )
             Spacer(modifier = Modifier.height(24.dp))
             Text(
-                text = "Cargando archivos...",
+                text = stringResource(R.string.explorer_loading),
                 fontSize = 24.sp,
                 color = Color.White.copy(alpha = 0.7f)
             )
@@ -316,7 +318,7 @@ private fun TvErrorContent(
                 colors = CardDefaults.colors(containerColor = Color(0xFF00D9FF))
             ) {
                 Text(
-                    text = "Reintentar",
+                    text = stringResource(R.string.explorer_retry),
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF1A1A2E),
@@ -338,14 +340,14 @@ private fun TvEmptyContent(onGoBack: () -> Unit, showBackButton: Boolean = true)
             Text(text = "📭", fontSize = 100.sp)
             Spacer(modifier = Modifier.height(24.dp))
             Text(
-                text = "Carpeta vacía",
+                text = stringResource(R.string.explorer_empty_title),
                 fontSize = 32.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "No hay archivos en esta ubicación",
+                text = stringResource(R.string.explorer_empty_desc),
                 fontSize = 20.sp,
                 color = Color.White.copy(alpha = 0.6f)
             )
@@ -356,7 +358,7 @@ private fun TvEmptyContent(onGoBack: () -> Unit, showBackButton: Boolean = true)
                     colors = CardDefaults.colors(containerColor = Color(0xFF00D9FF).copy(alpha = 0.2f))
                 ) {
                     Text(
-                        text = "← Volver",
+                        text = stringResource(R.string.explorer_back),
                         fontSize = 20.sp,
                         color = Color(0xFF00D9FF),
                         modifier = Modifier.padding(horizontal = 32.dp, vertical = 16.dp)

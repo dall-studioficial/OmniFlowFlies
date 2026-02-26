@@ -15,6 +15,10 @@ android {
         consumerProguardFiles("consumer-rules.pro")
     }
 
+    buildFeatures {
+        buildConfig = true
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
@@ -53,6 +57,7 @@ android {
 dependencies {
     // ===== CORE ANDROID (API - expuesto a módulos consumidores) =====
     api(libs.androidx.core.ktx)
+    api(libs.androidx.startup)
 
     // ===== LIFECYCLE & MVVM (API - ViewModels se usan desde apps) =====
     api(libs.androidx.lifecycle.runtime.ktx)
@@ -62,11 +67,16 @@ dependencies {
     // ===== COROUTINES (API - StateFlow se expone públicamente) =====
     api(libs.bundles.coroutines)
 
+    // ===== LOGGING (TIMBER) =====
+    api(libs.timber)
+
     // ===== SERIALIZATION (Implementation - interno) =====
     implementation(libs.kotlinx.serialization.json)
 
     // ===== TESTING =====
     testImplementation(libs.junit)
+    testImplementation(libs.androidx.junit)
+    testImplementation(libs.robolectric)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
 }

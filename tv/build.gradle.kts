@@ -71,6 +71,9 @@ dependencies {
     implementation(project(":core"))
     implementation(project(":core-server"))
 
+    // ===== INICIALIZADOR DE TIMBER =====
+    implementation(libs.androidx.startup)
+
     // ===== CORE ANDROID =====
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)

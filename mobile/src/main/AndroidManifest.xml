@@ -83,4 +83,16 @@
 
     </application>
 
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <provider
+        android:name="androidx.startup.InitializationProvider"
+        android:authorities="${applicationId}.androidx-startup"
+        android:exported="false"
+        tools:node="merge">
+        <meta-data
+            android:name="dall.app.omniflow.core.logging.TimberInitializer"
+            android:value="androidx.startup" />
+    </provider>
+
 </manifest>

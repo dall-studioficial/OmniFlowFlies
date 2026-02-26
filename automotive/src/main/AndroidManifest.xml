@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- ===== PERMISOS PARA AUTOMOTIVE ===== -->
 
@@ -96,24 +97,16 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
-        <!--
-            NOTA: Si quisieras crear una app de MEDIOS (audio/video) para Automotive,
-            necesitarías implementar MediaBrowserServiceCompat y agregar:
-            
-            <service
-                android:name=".media.AutomotiveMediaService"
-                android:exported="true">
-                <intent-filter>
-                    <action android:name="android.media.browse.MediaBrowserService" />
-                </intent-filter>
-            </service>
-            
+        <!-- App Startup Initializer -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
             <meta-data
-                android:name="com.google.android.gms.car.application"
-                android:resource="@xml/automotive_app_desc" />
-                
-            Pero OmniFlow es un gestor de archivos, no una app de medios.
-        -->
+                android:name="dall.app.omniflow.core.logging.TimberInitializer"
+                android:value="androidx.startup" />
+        </provider>
 
     </application>
 

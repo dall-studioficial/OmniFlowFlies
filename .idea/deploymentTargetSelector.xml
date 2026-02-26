@@ -4,10 +4,10 @@
     <selectionStates>
       <SelectionState runConfigName="automotive">
         <option name="selectionMode" value="DROPDOWN" />
-        <DropdownSelection timestamp="2026-01-23T22:35:02.835382300Z">
+        <DropdownSelection timestamp="2026-02-13T14:58:32.608182600Z">
           <Target type="DEFAULT_BOOT">
             <handle>
-              <DeviceId pluginId="Default" identifier="serial=192.168.49.1:5555;connection=925184c0" />
+              <DeviceId pluginId="LocalEmulator" identifier="path=C:\Users\dalls\.android\avd\Automotive_1408p_landscape_with_Google_Play.avd" />
             </handle>
           </Target>
         </DropdownSelection>
@@ -15,10 +15,10 @@
       </SelectionState>
       <SelectionState runConfigName="wear">
         <option name="selectionMode" value="DROPDOWN" />
-        <DropdownSelection timestamp="2026-01-05T23:55:03.589622100Z">
+        <DropdownSelection timestamp="2026-02-26T05:33:09.611293200Z">
           <Target type="DEFAULT_BOOT">
             <handle>
-              <DeviceId pluginId="PhysicalDevice" identifier="serial=RFCY32AYB3P" />
+              <DeviceId pluginId="LocalEmulator" identifier="path=C:\Users\dalls\.android\avd\Wear_OS_XL_Round.avd" />
             </handle>
           </Target>
         </DropdownSelection>
@@ -26,10 +26,10 @@
       </SelectionState>
       <SelectionState runConfigName="mobile">
         <option name="selectionMode" value="DROPDOWN" />
-        <DropdownSelection timestamp="2026-01-23T23:35:08.756597400Z">
+        <DropdownSelection timestamp="2026-01-27T04:10:38.066622700Z">
           <Target type="DEFAULT_BOOT">
             <handle>
-              <DeviceId pluginId="Default" identifier="serial=192.168.49.1:5555;connection=70cd8ae1" />
+              <DeviceId pluginId="Default" identifier="serial=192.168.49.1:5555;connection=591dc77c" />
             </handle>
           </Target>
         </DropdownSelection>
@@ -37,7 +37,7 @@
       </SelectionState>
       <SelectionState runConfigName="tv">
         <option name="selectionMode" value="DROPDOWN" />
-        <DropdownSelection timestamp="2026-01-23T21:50:15.118876200Z">
+        <DropdownSelection timestamp="2026-02-26T05:44:10.113759900Z">
           <Target type="DEFAULT_BOOT">
             <handle>
               <DeviceId pluginId="LocalEmulator" identifier="path=C:\Users\dalls\.android\avd\Television_1080p.avd" />

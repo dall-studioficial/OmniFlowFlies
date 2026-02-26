@@ -66,8 +66,7 @@ private enum class TvSection { HOME, EXPLORER, IMAGES, VIDEOS, DOCUMENTS, SERVER
 
 /**
  * Pantalla principal para ANDROID TV.
- * Navegación con tabs entre Home, Explorador y Servidor.
- * Los tabs solo cambian con OK/Enter, no con el foco.
+ * Barra lateral compacta para mejor aprovechamiento de pantalla.
  */
 @Composable
 fun TvMainScreen(
@@ -88,14 +87,14 @@ fun TvMainScreen(
             selected = selectedSection,
             isServerRunning = isServerRunning,
             onSelect = { selectedSection = it },
-            modifier = Modifier.width(320.dp)
+            modifier = Modifier.width(260.dp) // Reducido de 320dp a 260dp
         )
 
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(Color(0xFF1A1A2E))
-                .padding(24.dp)
+                .padding(20.dp) // Reducido de 24dp para ganar espacio
         ) {
             AnimatedContent(
                 targetState = selectedSection,
@@ -112,17 +111,17 @@ fun TvMainScreen(
                     TvSection.EXPLORER -> TvFileExplorerScreen(viewModel = fileViewModel)
                     TvSection.IMAGES -> TvMediaLibraryScreen(
                         viewModel = fileViewModel,
-                        title = "Imágenes",
+                        title = stringResource(R.string.nav_images_es),
                         extensions = StorageUtils.Extensions.IMAGES
                     )
                     TvSection.VIDEOS -> TvMediaLibraryScreen(
                         viewModel = fileViewModel,
-                        title = "Videos",
+                        title = stringResource(R.string.nav_videos),
                         extensions = StorageUtils.Extensions.VIDEOS
                     )
                     TvSection.DOCUMENTS -> TvMediaLibraryScreen(
                         viewModel = fileViewModel,
-                        title = "Documentos",
+                        title = stringResource(R.string.nav_documents_es),
                         extensions = StorageUtils.Extensions.DOCUMENTS
                     )
                     TvSection.SERVER -> TvServerScreen(viewModel = serverViewModel)
@@ -148,35 +147,37 @@ private fun NavigationPanel(
     modifier: Modifier = Modifier
 ) {
     val items = listOf(
-        NavItem(TvSection.HOME, label = "Home", icon = Icons.Default.Home),
-        NavItem(TvSection.EXPLORER, label = "Explorador", icon = Icons.Default.Folder),
-        NavItem(TvSection.IMAGES, label = "Imágenes", icon = Icons.Default.Image),
-        NavItem(TvSection.VIDEOS, label = "Videos", icon = Icons.Default.VideoLibrary),
-        NavItem(TvSection.DOCUMENTS, label = "Documentos", icon = Icons.Default.Description),
-        NavItem(TvSection.SERVER, label = "Servidor", icon = Icons.Default.Cloud, showIndicator = isServerRunning),
-        NavItem(TvSection.ABOUT, label = stringResource(R.string.nav_about), icon = Icons.Default.Info)
+        NavItem(TvSection.HOME, label = stringResource(R.string.nav_home_es), icon = Icons.Default.Home),
+        NavItem(TvSection.EXPLORER, label = stringResource(R.string.nav_explorer), icon = Icons.Default.Folder),
+        NavItem(TvSection.IMAGES, label = stringResource(R.string.nav_photos), icon = Icons.Default.Image),
+        NavItem(TvSection.VIDEOS, label = stringResource(R.string.nav_videos), icon = Icons.Default.VideoLibrary),
+        NavItem(TvSection.DOCUMENTS, label = stringResource(R.string.nav_docs), icon = Icons.Default.Description),
+        NavItem(TvSection.SERVER, label = stringResource(R.string.nav_server_es), icon = Icons.Default.Cloud, showIndicator = isServerRunning),
+        NavItem(TvSection.ABOUT, label = stringResource(R.string.nav_about_label), icon = Icons.Default.Info)
     )
 
     Column(
         modifier = modifier
             .fillMaxHeight()
-            .background(Color(0xFF12121F))
-            .padding(vertical = 24.dp, horizontal = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .background(Color(0xFF0D0D16)) // Ligeramente más oscuro
+            .padding(vertical = 20.dp, horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp) // Más compacto
     ) {
-        Text(
-            text = "OmniFlow Files",
-            color = Color(0xFF00D9FF),
-            fontWeight = FontWeight.Bold,
-            fontSize = 22.sp,
-            modifier = Modifier.padding(bottom = 8.dp)
-        )
-        Text(
-            text = "Android TV",
-            color = Color.White.copy(alpha = 0.6f),
-            fontSize = 13.sp,
-            modifier = Modifier.padding(bottom = 20.dp)
-        )
+        Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp)) {
+            Text(
+                text = stringResource(R.string.app_title),
+                color = Color(0xFF00D9FF),
+                fontWeight = FontWeight.Black,
+                fontSize = 20.sp,
+                letterSpacing = 1.sp
+            )
+            Text(
+                text = stringResource(R.string.app_subtitle),
+                color = Color.White.copy(alpha = 0.4f),
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
 
         items.forEach { item ->
             NavItemRow(
@@ -204,27 +205,27 @@ private fun NavItemRow(
     var focused by remember { mutableStateOf(false) }
 
     val bg = when {
-        selected -> Color(0xFF00D9FF).copy(alpha = 0.15f)
-        focused -> Color.White.copy(alpha = 0.08f)
+        selected -> Color(0xFF00D9FF).copy(alpha = 0.12f)
+        focused -> Color.White.copy(alpha = 0.05f)
         else -> Color.Transparent
     }
     val border = when {
-        focused -> Color.White
-        selected -> Color(0xFF00D9FF).copy(alpha = 0.6f)
+        focused -> Color.White.copy(alpha = 0.8f)
+        selected -> Color(0xFF00D9FF).copy(alpha = 0.4f)
         else -> Color.Transparent
     }
     val textColor = when {
         selected -> Color(0xFF00D9FF)
         focused -> Color.White
-        else -> Color.White.copy(alpha = 0.75f)
+        else -> Color.White.copy(alpha = 0.6f)
     }
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(10.dp))
             .background(bg)
-            .border(width = 1.dp, color = border, shape = RoundedCornerShape(12.dp))
+            .border(width = 1.dp, color = border, shape = RoundedCornerShape(10.dp))
             .onFocusChanged { focused = it.isFocused }
             .focusable()
             .onKeyEvent { evt ->
@@ -232,18 +233,27 @@ private fun NavItemRow(
                     onSelect(); true
                 } else false
             }
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Icon(imageVector = item.icon, contentDescription = null, tint = textColor)
-        Column(modifier = Modifier.weight(1f)) {
-            Text(text = item.label, color = textColor, fontWeight = FontWeight.SemiBold)
-        }
+        Icon(
+            imageVector = item.icon, 
+            contentDescription = null, 
+            tint = textColor,
+            modifier = Modifier.size(20.dp)
+        )
+        Text(
+            text = item.label, 
+            color = textColor, 
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            fontSize = 14.sp,
+            modifier = Modifier.weight(1f)
+        )
         if (item.showIndicator) {
             Box(
                 modifier = Modifier
-                    .size(10.dp)
+                    .size(6.dp)
                     .background(Color(0xFF00FF88), CircleShape)
             )
         }

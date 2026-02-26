@@ -20,6 +20,7 @@ import androidx.core.graphics.createBitmap
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
+import androidx.core.graphics.set
 
 private fun generateQrCode(content: String, size: Int = 512): Bitmap? {
     return try {
@@ -32,11 +33,11 @@ private fun generateQrCode(content: String, size: Int = 512): Bitmap? {
         val bitmap = createBitmap(bitMatrix.width, bitMatrix.height, Bitmap.Config.RGB_565)
         for (x in 0 until bitMatrix.width) {
             for (y in 0 until bitMatrix.height) {
-                bitmap.setPixel(
-                    x,
-                    y,
-                    if (bitMatrix.get(x, y)) android.graphics.Color.BLACK else android.graphics.Color.WHITE
-                )
+                bitmap[x, y] = if (bitMatrix.get(
+                        x,
+                        y
+                    )
+                ) android.graphics.Color.BLACK else android.graphics.Color.WHITE
             }
         }
         bitmap

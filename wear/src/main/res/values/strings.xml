@@ -5,6 +5,8 @@
     <string name="about_version_label">Versión %s</string>
     <string name="about_description_es">Explorador de archivos multiplataforma con servidor HTTP integrado.</string>
     <string name="about_tech_es">Construido con Jetpack Compose y Material Design 3.</string>
+    <string name="about_developer">Desarrollador: Dall Studio</string>
+    <string name="about_contact">Contacto: dall.studioficial@gmail.com</string>
     <string name="action_close">Cerrar</string>
     <string name="action_back">Atrás</string>
 </resources>
