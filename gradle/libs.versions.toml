@@ -1,6 +1,6 @@
 [versions]
 # Android & Kotlin
-agp = "9.1.0-rc01"
+agp = "9.2.0"
 kotlin = "2.2.10"
 ksp = "2.0.21-1.0.25"
 

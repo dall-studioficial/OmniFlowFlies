@@ -30,4 +30,7 @@
     <string name="info_type">Type</string>
     <string name="info_modified">Modified</string>
     <string name="info_unknown">Unknown</string>
+
+    <!-- Permissions -->
+    <string name="permission_denied_message">Storage permission is required to access your files. Please enable it in Settings.</string>
 </resources>
