@@ -40,16 +40,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.FileProvider
-import androidx.tv.foundation.lazy.grid.TvGridCells
-import androidx.tv.foundation.lazy.grid.TvLazyVerticalGrid
-import androidx.tv.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.tv.material3.Card
 import androidx.tv.material3.CardDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Text
 import dall.app.omniflow.core.model.FileItem
 import dall.app.omniflow.core.model.isImage
-import dall.app.omniflow.core.viewmodel.FileExplorerState
+import dall.app.omniflow.core.viewmodel.state.FileExplorerState
 import dall.app.omniflow.core.viewmodel.LocalFileViewModel
 import dall.app.omniflow.tv.R
 import dall.app.omniflow.tv.ui.components.TvImageViewer
@@ -197,8 +197,8 @@ private fun TvFileGrid(
     onItemClick: (FileItem) -> Unit,
     focusRequester: FocusRequester
 ) {
-    TvLazyVerticalGrid(
-        columns = TvGridCells.Adaptive(minSize = 200.dp),
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(minSize = 200.dp),
         contentPadding = PaddingValues(8.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),

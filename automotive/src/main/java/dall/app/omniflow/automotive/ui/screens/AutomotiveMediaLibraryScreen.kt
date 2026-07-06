@@ -15,7 +15,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dall.app.omniflow.core.viewmodel.FileExplorerState
+import dall.app.omniflow.core.viewmodel.state.FileExplorerState
 import dall.app.omniflow.core.viewmodel.LocalFileViewModel
 
 /**

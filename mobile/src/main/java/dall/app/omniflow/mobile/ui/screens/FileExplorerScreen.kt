@@ -88,10 +88,10 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import dall.app.omniflow.core.model.FileItem
 import dall.app.omniflow.core.model.isImage
-import dall.app.omniflow.core.viewmodel.FileExplorerState
+import dall.app.omniflow.core.viewmodel.state.FileExplorerState
 import dall.app.omniflow.core.viewmodel.LocalFileViewModel
-import dall.app.omniflow.core.viewmodel.SortBy
-import dall.app.omniflow.core.viewmodel.ViewType
+import dall.app.omniflow.core.viewmodel.state.SortBy
+import dall.app.omniflow.core.viewmodel.state.ViewType
 import dall.app.omniflow.mobile.R
 import dall.app.omniflow.mobile.ui.components.FileGridItem
 import dall.app.omniflow.mobile.ui.components.FileListItem

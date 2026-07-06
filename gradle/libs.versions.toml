@@ -1,40 +1,40 @@
 [versions]
 # Android & Kotlin
-agp = "9.2.0"
-kotlin = "2.2.10"
-ksp = "2.0.21-1.0.25"
+agp = "9.2.1"
+kotlin = "2.4.0"
+ksp = "2.4.0-1.0.30"
 
 # Core Android
-coreKtx = "1.15.0"
-appcompat = "1.7.0"
-material = "1.12.0"
+coreKtx = "1.19.0"
+appcompat = "1.7.1"
+material = "1.14.0"
 startup = "1.2.0"
 
 # Lifecycle & ViewModel (MVVM)
-lifecycle = "2.8.7"
-activityCompose = "1.9.3"
+lifecycle = "2.11.0"
+activityCompose = "1.13.0"
 
 # Compose BOM
-composeBom = "2024.12.01"
+composeBom = "2026.06.01"
 
 # Compose for TV
-tvCompose = "1.0.0-alpha10"
-tvMaterial = "1.0.0-alpha10"
+tvCompose = "1.0.0"
+tvMaterial = "1.1.0"
 
 # Compose for Wear OS
-wearCompose = "1.4.0"
+wearCompose = "1.6.2"
 
 # Automotive
 carApp = "1.4.0"
 
 # Ktor Server (Embedded HTTP Server)
-ktor = "2.3.12"
+ktor = "3.5.1"
 
 # Coroutines
-coroutines = "1.8.1"
+coroutines = "1.11.0"
 
 # Serialization
-serialization = "1.7.3"
+serialization = "1.11.0"
 
 # QR Code Generator
 zxing = "3.5.3"
@@ -202,7 +202,6 @@ coroutines = [
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 android-library = { id = "com.android.library", version.ref = "agp" }
-kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }

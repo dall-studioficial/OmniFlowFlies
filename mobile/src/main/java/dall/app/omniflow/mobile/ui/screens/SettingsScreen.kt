@@ -60,8 +60,8 @@ import androidx.compose.ui.unit.dp
 import dall.app.omniflow.mobile.R
 import dall.app.omniflow.core.preferences.AppPreferences
 import dall.app.omniflow.core.viewmodel.LocalFileViewModel
-import dall.app.omniflow.core.viewmodel.SortBy
-import dall.app.omniflow.core.viewmodel.ViewType
+import dall.app.omniflow.core.viewmodel.state.SortBy
+import dall.app.omniflow.core.viewmodel.state.ViewType
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)

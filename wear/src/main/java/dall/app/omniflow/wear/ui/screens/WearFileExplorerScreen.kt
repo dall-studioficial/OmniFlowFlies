@@ -45,7 +45,7 @@ import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
 import dall.app.omniflow.core.model.FileItem
 import dall.app.omniflow.core.model.isImage
-import dall.app.omniflow.core.viewmodel.FileExplorerState
+import dall.app.omniflow.core.viewmodel.state.FileExplorerState
 import dall.app.omniflow.core.viewmodel.LocalFileViewModel
 import dall.app.omniflow.wear.R
 import dall.app.omniflow.wear.ui.components.WearImageViewer

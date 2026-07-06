@@ -1,31 +1,17 @@
-# ProGuard rules para módulo Core de OmniFlow Files
+# ============================================
+# ProGuard/R8 rules para módulo Core
+# ============================================
 
-# Mantener clases de Ktor Server
--keep class io.ktor.** { *; }
--keepclassmembers class io.ktor.** { *; }
+# Modelos de datos (preservar nombres para serialización si no se usa @SerialName)
+-keepclassmembers class dall.app.omniflow.core.model.** { *; }
 
-# Mantener clases de serialización
+# Kotlinx Serialization
 -keepattributes *Annotation*, InnerClasses
--dontnote kotlinx.serialization.AnnotationsKt
--keepclassmembers class kotlinx.serialization.json.** { *** Companion; }
--keepclasseswithmembers class kotlinx.serialization.json.** {
-    kotlinx.serialization.KSerializer serializer(...);
-}
+-keepclassmembers class **$Companion { _serializer; }
 
-# Mantener modelos de datos
--keep class dall.app.omniflow.core.model.** { *; }
-
-# ===== KTOR =====
-# Ktor usa reflection, por lo que es necesario mantener ciertas clases.
--keep class io.ktor.client.engine.cio.** { *; }
--keep class io.ktor.client.engine.okhttp.** { *; }
--keep class io.ktor.client.plugins.contentnegotiation.** { *; }
--keep class io.ktor.serialization.kotlinx.json.** { *; }
--keep class kotlinx.serialization.json.** { *; }
--keep class kotlinx.serialization.internal.** { *; }
-
-# ===== TIMBER =====
-# Mantener el árbol de Timber en builds de release si se usa uno personalizado.
--keep class dall.app.omniflow.core.logging.CrashlyticsTree { *; }
+# Timber
+-keep class timber.log.Timber { *; }
 -keep class timber.log.Timber$Tree { *; }
--keep class timber.log.Timber$DebugTree { *; }
+
+# Evitar optimizaciones agresivas en clases que usan Reflection pesadamente
+-keep,allowobfuscation class dall.app.omniflow.core.viewmodel.** { *; }

@@ -149,7 +149,6 @@ class ServerViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun clearLogs() {
-       // serverService?.clearLogs() //ERROR
         _logs.value = emptyList()
     }
 

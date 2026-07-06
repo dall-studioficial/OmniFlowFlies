@@ -54,7 +54,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.FileProvider
 import dall.app.omniflow.core.model.FileItem
 import dall.app.omniflow.core.model.isImage
-import dall.app.omniflow.core.viewmodel.FileExplorerState
+import dall.app.omniflow.core.viewmodel.state.FileExplorerState
 import dall.app.omniflow.core.viewmodel.LocalFileViewModel
 import dall.app.omniflow.automotive.ui.components.AutoImageViewer
 

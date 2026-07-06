@@ -55,9 +55,9 @@ import dall.app.omniflow.mobile.R
 import androidx.core.content.FileProvider
 import dall.app.omniflow.core.model.FileItem
 import dall.app.omniflow.core.utils.StorageUtils
-import dall.app.omniflow.core.viewmodel.FileExplorerState
+import dall.app.omniflow.core.viewmodel.state.FileExplorerState
 import dall.app.omniflow.core.viewmodel.LocalFileViewModel
-import dall.app.omniflow.core.viewmodel.ViewType
+import dall.app.omniflow.core.viewmodel.state.ViewType
 import dall.app.omniflow.mobile.ui.components.FileGridItem
 import dall.app.omniflow.mobile.ui.components.FileListItem
 import dall.app.omniflow.mobile.ui.utils.isTablet

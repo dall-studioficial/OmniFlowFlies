@@ -1,0 +1,2 @@
+- [x] Corregir error de tipo en `EmbeddedServer.kt`
+- [x] Verificar la compilación con Gradle
