@@ -30,6 +30,7 @@ import kotlinx.html.*
 import kotlinx.serialization.json.Json
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.security.SecureRandom
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -48,6 +49,7 @@ class EmbeddedServer(
 
     private var server: ApplicationEngine? = null
     private val fileSystemManager = FileSystemManager.getInstance(context)
+    private var sessionToken: String = ""
 
     private val _serverState = MutableStateFlow<ServerState>(ServerState.Stopped)
     val serverState: StateFlow<ServerState> = _serverState.asStateFlow()
@@ -71,12 +73,14 @@ class EmbeddedServer(
             val ipAddress = NetworkUtils.getLocalIpAddress(context)
                 ?: throw Exception("No se detectó una conexión de red válida")
 
+            sessionToken = generateSessionToken()
+
             server = embeddedServer(Netty, port = port) {
                 configureServer()
             }.start(wait = false).engine
 
-            _serverState.value = ServerState.Running(ipAddress, port)
-            addLog(LogLevel.INFO, "✓ Servidor listo en http://$ipAddress:$port")
+            _serverState.value = ServerState.Running(ipAddress, port, sessionToken)
+            addLog(LogLevel.INFO, "✓ Servidor listo en http://$ipAddress:$port (Token: $sessionToken)")
         } catch (e: Exception) {
             _serverState.value = ServerState.Error(e.message ?: "Error desconocido")
             addLog(LogLevel.ERROR, "Error: ${e.message}")
@@ -107,12 +111,14 @@ class EmbeddedServer(
             json(Json { prettyPrint = true; isLenient = true; ignoreUnknownKeys = true })
         }
         install(CORS) {
-            anyHost()
             allowHeader(HttpHeaders.ContentType)
+            allowHeader(HttpHeaders.Authorization)
+            allowHeader("X-OmniFlow-Token")
             allowMethod(HttpMethod.Get)
             allowMethod(HttpMethod.Post)
             allowMethod(HttpMethod.Delete)
         }
+        install(createSessionAuthPlugin())
         install(StatusPages) {
             exception<Throwable> { call, cause ->
                 addLog(LogLevel.ERROR, "API Error: ${cause.message}")
@@ -360,6 +366,29 @@ class EmbeddedServer(
     }
 
     private fun isImage(file: FileItem) = listOf("jpg", "jpeg", "png", "webp", "gif").contains(file.extension?.lowercase())
+
+    private fun generateSessionToken(): String {
+        val chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+        val random = SecureRandom()
+        return (1..8).map { chars[random.nextInt(chars.length)] }.joinToString("")
+    }
+
+    private fun createSessionAuthPlugin() = createApplicationPlugin(name = "OmniFlowSessionAuth") {
+        onCall { call ->
+            val path = call.request.path()
+            val requiresAuth = path.startsWith("/api/") || path.startsWith("/download/")
+            if (!requiresAuth) return@onCall
+
+            val queryToken = call.request.queryParameters["token"]
+            val headerToken = call.request.header("X-OmniFlow-Token")
+                ?: call.request.header(HttpHeaders.Authorization)?.removePrefix("Bearer ")?.trim()
+
+            if (sessionToken.isNotEmpty() && queryToken != sessionToken && headerToken != sessionToken) {
+                addLog(LogLevel.WARNING, "Acceso no autorizado bloqueado en $path")
+                call.respond(HttpStatusCode.Unauthorized, mapOf("error" to "Token de sesión inválido o ausente"))
+            }
+        }
+    }
 
     private fun generateThumbnail(file: File): ByteArray? {
         return try {

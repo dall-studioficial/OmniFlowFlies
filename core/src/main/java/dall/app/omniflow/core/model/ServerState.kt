@@ -14,10 +14,14 @@ sealed class ServerState {
     /** Servidor ejecutándose correctamente */
     data class Running(
         val ipAddress: String,
-        val port: Int
+        val port: Int,
+        val token: String = ""
     ) : ServerState() {
         /** URL completa para acceder al servidor */
         val url: String get() = "http://$ipAddress:$port"
+
+        /** URL con token de sesión para acceso autenticado (ej. código QR) */
+        val authenticatedUrl: String get() = if (token.isNotEmpty()) "$url/?token=$token" else url
     }
 
     /** Error al iniciar o durante la ejecución */
