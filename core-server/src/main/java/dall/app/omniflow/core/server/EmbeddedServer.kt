@@ -375,17 +375,65 @@ class EmbeddedServer(
 
     private fun createSessionAuthPlugin() = createApplicationPlugin(name = "OmniFlowSessionAuth") {
         onCall { call ->
-            val path = call.request.path()
-            val requiresAuth = path.startsWith("/api/") || path.startsWith("/download/")
-            if (!requiresAuth) return@onCall
+            if (sessionToken.isEmpty()) return@onCall
 
-            val queryToken = call.request.queryParameters["token"]
-            val headerToken = call.request.header("X-OmniFlow-Token")
+            val path = call.request.path()
+            val queryToken = call.request.queryParameters["token"]?.trim()
+            val cookieToken = call.request.cookies["omniflow_token"]?.trim()
+            val headerToken = call.request.header("X-OmniFlow-Token")?.trim()
                 ?: call.request.header(HttpHeaders.Authorization)?.removePrefix("Bearer ")?.trim()
 
-            if (sessionToken.isNotEmpty() && queryToken != sessionToken && headerToken != sessionToken) {
-                addLog(LogLevel.WARNING, "Acceso no autorizado bloqueado en $path")
+            val providedToken = queryToken ?: headerToken ?: cookieToken
+            if (providedToken == sessionToken) {
+                if (queryToken == sessionToken && cookieToken != sessionToken) {
+                    call.response.cookies.append(
+                        Cookie(
+                            name = "omniflow_token",
+                            value = sessionToken,
+                            path = "/",
+                            httpOnly = true,
+                            extensions = mapOf("SameSite" to "Lax")
+                        )
+                    )
+                }
+                return@onCall
+            }
+
+            addLog(LogLevel.WARNING, "Acceso no autorizado bloqueado en $path")
+            if (path.startsWith("/api/") || path.startsWith("/download/")) {
                 call.respond(HttpStatusCode.Unauthorized, mapOf("error" to "Token de sesión inválido o ausente"))
+            } else {
+                call.respondText(
+                    text = """
+                        <!DOCTYPE html>
+                        <html lang="es">
+                        <head>
+                            <meta charset="UTF-8">
+                            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                            <title>OmniFlow - Acceso Protegido</title>
+                            <style>
+                                body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+                                .card { background: #1e293b; padding: 2rem; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.4); width: 100%; max-width: 360px; text-align: center; }
+                                input { width: 100%; padding: 0.75rem; margin: 1rem 0; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #fff; font-size: 1rem; text-align: center; letter-spacing: 2px; text-transform: uppercase; box-sizing: border-box; }
+                                button { width: 100%; padding: 0.75rem; border: none; border-radius: 8px; background: #3b82f6; color: #fff; font-size: 1rem; font-weight: 600; cursor: pointer; }
+                                button:hover { background: #2563eb; }
+                            </style>
+                        </head>
+                        <body>
+                            <div class="card">
+                                <h2>OmniFlow Files</h2>
+                                <p>Ingresa el token de sesión mostrado en tu dispositivo:</p>
+                                <form method="GET" action="/">
+                                    <input type="text" name="token" placeholder="TOKEN" required autofocus />
+                                    <button type="submit">Acceder</button>
+                                </form>
+                            </div>
+                        </body>
+                        </html>
+                    """.trimIndent(),
+                    contentType = ContentType.Text.Html,
+                    status = HttpStatusCode.Unauthorized
+                )
             }
         }
     }
